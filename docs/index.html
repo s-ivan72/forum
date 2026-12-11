@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#08080d">
+<title>Forum — Обсуждай мир</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{height:100%;overflow:hidden;background:#08080d;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","SF Pro Display",sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:inherit;padding:0;font-weight:600}
+  input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+
+  :root{
+    --bg:#08080d;
+    --surface:#12121a;
+    --surface2:#1a1a26;
+    --border:rgba(255,255,255,.08);
+    --text:#ffffff;
+    --text-dim:rgba(255,255,255,.55);
+    --text-mute:rgba(255,255,255,.35);
+    --accent:#ff5a3a;
+    --accent2:#8b5cf6;
+    --gradient:linear-gradient(135deg,#ff5a3a 0%,#8b5cf6 100%);
+    --gradient-cool:linear-gradient(135deg,#5a8aff 0%,#8b5cf6 100%);
+  }
+
+  /* ==================== AUTH ==================== */
+  #authScreen{position:fixed;top:0;right:0;bottom:0;left:0;background:radial-gradient(circle at 50% 0%,#1a0a2a,#08080d 60%);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;overflow-y:auto}
+  #authScreen.hidden{display:none}
+  .authLogo{font-size:56px;font-weight:900;letter-spacing:-3px;background:linear-gradient(135deg,#ff5a3a 0%,#ffd76a 40%,#8b5cf6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1;margin-bottom:8px;text-align:center}
+  .authSub{color:var(--text-dim);font-size:13px;letter-spacing:3px;text-transform:uppercase;font-weight:700;margin-bottom:40px}
+  .authCard{width:100%;max-width:380px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:24px;padding:24px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .authTabs{display:flex;gap:4px;background:rgba(255,255,255,.04);border-radius:12px;padding:4px;margin-bottom:20px}
+  .authTab{flex:1;padding:10px;border-radius:9px;font-size:13px;font-weight:700;color:var(--text-dim);transition:all .2s}
+  .authTab.active{background:var(--gradient);color:#fff;box-shadow:0 4px 16px rgba(255,90,58,.4)}
+  .authField{margin-bottom:14px}
+  .authField label{display:block;font-size:11px;color:var(--text-dim);margin-bottom:6px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+  .authField input{width:100%;padding:14px 16px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);border-radius:12px;color:#fff;font-size:15px;font-weight:600;transition:border-color .2s,background .2s}
+  .authField input:focus{outline:none;border-color:var(--accent);background:rgba(255,90,58,.08)}
+  .authField input::placeholder{color:rgba(255,255,255,.25);font-weight:500}
+  .authBtn{width:100%;padding:16px;background:var(--gradient);color:#fff;font-size:15px;font-weight:800;letter-spacing:.5px;border-radius:14px;box-shadow:0 8px 24px rgba(255,90,58,.4);transition:transform .15s;margin-top:8px}
+  .authBtn:active{transform:scale(.97)}
+  .authBtn:disabled{opacity:.5;box-shadow:none}
+  .authError{color:#ff5a5a;font-size:12px;font-weight:600;margin-top:10px;text-align:center;min-height:16px}
+
+  .avatarPicker{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+  .avatarOpt{aspect-ratio:1;min-height:40px;border-radius:50%;border:2px solid transparent;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;transition:all .15s;position:relative}
+  .avatarOpt.active{border-color:var(--accent);transform:scale(1.08);box-shadow:0 0 0 3px rgba(255,90,58,.2)}
+
+  /* ==================== APP ==================== */
+  #app{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;background:var(--bg)}
+  #app.hidden{display:none}
+
+  #header{position:absolute;top:0;left:0;right:0;z-index:50;padding:calc(0px + 12px) 16px 12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,rgba(8,8,13,.95) 0%,rgba(8,8,13,0) 100%);pointer-events:none}
+  #header > *{pointer-events:auto}
+  #headerLogo{font-size:22px;font-weight:900;letter-spacing:-1px;background:linear-gradient(135deg,#ff5a3a 0%,#ffd76a 60%,#8b5cf6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #headerSpacer{flex:1}
+  #headerAvatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;border:2px solid rgba(255,255,255,.15);transition:transform .15s}
+  #headerAvatar:active{transform:scale(.9)}
+  #autoScrollBtn{width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:all .2s}
+  #autoScrollBtn.active{background:var(--gradient);border-color:transparent;box-shadow:0 0 20px rgba(255,90,58,.6)}
+
+  #categories{position:absolute;top:calc(0px + 60px);top:calc(env(safe-area-inset-top,0px) + 60px);left:0;right:0;z-index:40;display:flex;gap:8px;padding:6px 16px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+  #categories::-webkit-scrollbar{display:none}
+  .catTab{padding:8px 16px;border-radius:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);font-size:12px;font-weight:700;color:#fff;white-space:nowrap;cursor:pointer;transition:all .2s;flex-shrink:0}
+  .catTab.active{background:var(--gradient);border-color:transparent;box-shadow:0 4px 16px rgba(255,90,58,.5)}
+
+  #feed{position:absolute;top:0;right:0;bottom:0;left:0;overflow-y:scroll;scroll-snap-type:y mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #feed::-webkit-scrollbar{display:none}
+  .feedCard{position:relative;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end}
+  .feedCardBg{position:absolute;top:0;right:0;bottom:0;left:0;z-index:0}
+  .feedCardPattern{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;opacity:.15;mix-blend-mode:overlay}
+  .feedCardEmoji{position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);font-size:180px;z-index:2;opacity:.9;filter:drop-shadow(0 20px 60px rgba(0,0,0,.6));animation:float 6s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translate(-50%,-55%) scale(1)}50%{transform:translate(-50%,-58%) scale(1.03)}}
+  .feedCardImg{position:absolute;top:0;right:0;bottom:0;left:0;z-index:2;object-fit:cover;width:100%;height:100%}
+  .feedCardGrad{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 40%,rgba(0,0,0,.85) 85%,rgba(0,0,0,.95) 100%)}
+  .feedCardContent{position:relative;z-index:10;padding:0 20px calc(0px + 90px);padding:0 20px calc(env(safe-area-inset-bottom,0px) + 90px);display:flex;flex-direction:column;gap:10px}
+  .feedCat{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.15);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#fff;width:fit-content;border:1px solid rgba(255,255,255,.2)}
+  .feedCat .ico{font-size:11px}
+  .feedTitle{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.5px;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.5);max-width:90%}
+  .feedExcerpt{font-size:14px;line-height:1.5;color:rgba(255,255,255,.75);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 10px rgba(0,0,0,.5);max-width:90%}
+  .feedMeta{display:flex;align-items:center;gap:14px;margin-top:4px;font-size:12px;color:rgba(255,255,255,.65);font-weight:600}
+  .feedMetaItem{display:flex;align-items:center;gap:5px}
+  .feedMetaItem .ico{font-size:13px}
+  .feedAvatar{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:10px;border:1px solid rgba(255,255,255,.25)}
+
+  /* ==================== BOTTOM NAV ==================== */
+  #bottomNav{position:absolute;bottom:0;left:0;right:0;z-index:100;padding:10px 20px calc(0px + 10px);padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(0deg,rgba(8,8,13,.98) 0%,rgba(8,8,13,.85) 70%,rgba(8,8,13,0) 100%);display:flex;justify-content:space-around;align-items:center}
+  .navBtn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 20px;border-radius:14px;transition:all .2s;color:var(--text-mute);cursor:pointer}
+  .navBtn.active{color:var(--accent)}
+  .navBtn .ico{font-size:22px;line-height:1;transition:transform .2s}
+  .navBtn.active .ico{transform:scale(1.1)}
+  .navBtn .lbl{font-size:9px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+  .navBtn.create .ico{width:44px;height:44px;border-radius:50%;background:var(--gradient);display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;box-shadow:0 6px 20px rgba(255,90,58,.5)}
+  .navBtn.create .lbl{display:none}
+
+  /* ==================== SEARCH / TRENDS ==================== */
+  #searchView{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--bg);z-index:80;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1)}
+  #searchView.show{transform:translateX(0)}
+  #searchHeader{padding:calc(0px + 12px) 16px 12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg);z-index:10;display:flex;flex-direction:column;gap:12px}
+  #searchHeaderTop{display:flex;align-items:center;gap:12px}
+  #searchHeaderTop .backBtn{flex-shrink:0}
+  #searchHeaderTop h2{font-size:18px;font-weight:800;flex:1}
+  #searchInputWrap{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:0 14px;transition:border-color .2s}
+  #searchInputWrap:focus-within{border-color:var(--accent)}
+  #searchInputWrap .ico{font-size:16px;opacity:.6}
+  #searchInput{flex:1;padding:14px 0;background:none;border:none;color:#fff;font-size:15px;font-weight:600}
+  #searchInput:focus{outline:none}
+  #searchInput::placeholder{color:rgba(255,255,255,.3);font-weight:500}
+  #searchClear{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.1);display:none;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+  #searchClear.show{display:flex}
+  #searchBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:16px 20px 20px}
+  #searchBody::-webkit-scrollbar{display:none}
+  .searchSectionTitle{font-size:11px;letter-spacing:2px;color:var(--accent);font-weight:800;text-transform:uppercase;margin:20px 0 12px;display:flex;align-items:center;gap:8px}
+  .searchSectionTitle:first-child{margin-top:0}
+  .searchSectionTitle::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,90,58,.4),transparent)}
+  .trendChips{display:flex;flex-wrap:wrap;gap:8px}
+  .trendChip{padding:10px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+  .trendChip:active{transform:scale(.95);background:rgba(255,90,58,.12);border-color:var(--accent)}
+  .trendChip .hash{color:var(--accent);margin-right:4px}
+  .trendTopics{display:flex;flex-direction:column;gap:8px}
+  .trendTopic{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;cursor:pointer;transition:all .2s}
+  .trendTopic:active{background:var(--surface2);transform:scale(.99)}
+  .trendTopic .num{font-size:20px;font-weight:900;color:var(--accent);min-width:28px;opacity:.7}
+  .trendTopic .info{flex:1;min-width:0}
+  .trendTopic .info .t{font-size:14px;font-weight:800;line-height:1.3}
+  .trendTopic .info .s{font-size:11px;color:var(--text-dim);margin-top:2px;font-weight:600}
+  .trendTopic .arrow{color:var(--text-mute);font-size:18px}
+  .searchResults{display:flex;flex-direction:column;gap:10px}
+  .searchResultItem{display:flex;gap:12px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;cursor:pointer;transition:all .2s}
+  .searchResultItem:active{background:var(--surface2)}
+  .searchResultThumb{width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;overflow:hidden}
+  .searchResultThumb img{width:100%;height:100%;object-fit:cover}
+  .searchResultInfo{flex:1;min-width:0}
+  .searchResultInfo .cat{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:.3px;text-transform:uppercase;margin-bottom:3px}
+  .searchResultInfo .title{font-size:13.5px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}
+  .searchResultInfo .meta{font-size:11px;color:var(--text-dim);font-weight:600}
+  .searchEmpty{text-align:center;padding:60px 20px;color:var(--text-dim);font-size:13px}
+  .searchEmpty .emo{font-size:48px;opacity:.4;margin-bottom:12px}
+
+  /* ==================== POST VIEW ==================== */
+  #postView{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--bg);z-index:80;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1)}
+  #postView.show{transform:translateX(0)}
+  #postHeader{display:flex;align-items:center;gap:12px;padding:calc(0px + 12px) 16px 12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg);z-index:10}
+  .backBtn{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0}
+  .backBtn:active{background:rgba(255,255,255,.15)}
+  #postHeaderTitle{font-size:15px;font-weight:800;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #postBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #postBody::-webkit-scrollbar{display:none}
+  .postHero{position:relative;width:100%;height:240px;overflow:hidden;background:var(--surface)}
+  .postHero .feedCardBg, .postHero .feedCardPattern{position:absolute;top:0;right:0;bottom:0;left:0}
+  .postHero .feedCardEmoji{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:100px;display:flex;align-items:center;justify-content:center}
+  .postHero .feedCardGrad{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,transparent 40%,var(--bg) 100%)}
+  .postHeroImg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover}
+  .postContent{padding:20px 20px 24px;position:relative;margin-top:-40px;z-index:2}
+  .postCat{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#fff;background:var(--gradient);margin-bottom:12px}
+  .postTitle{font-size:24px;font-weight:800;line-height:1.2;letter-spacing:-.5px;margin-bottom:14px}
+  .postAuthor{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .postAuthorAvatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .postAuthorInfo{flex:1;min-width:0}
+  .postAuthorName{font-size:14px;font-weight:800;display:flex;align-items:center;gap:5px}
+  .postAuthorName .verified{color:#5a9aff;font-size:12px}
+  .postAuthorDate{font-size:11px;color:var(--text-dim);margin-top:2px}
+  .postText{font-size:15px;line-height:1.65;color:rgba(255,255,255,.85);margin-bottom:20px;white-space:pre-wrap}
+  .postActions{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:20px}
+  .postActionBtn{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;background:rgba(255,255,255,.05);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;color:var(--text-dim)}
+  .postActionBtn:active{transform:scale(.95);background:rgba(255,255,255,.1)}
+  .postActionBtn.liked{color:var(--accent);background:rgba(255,90,58,.12)}
+  .postActionBtn .ico{font-size:16px}
+
+  .commentsHeader{padding:8px 0 14px;display:flex;align-items:center;justify-content:space-between}
+  .commentsHeader h3{font-size:16px;font-weight:800}
+  .commentsHeader .count{font-size:13px;color:var(--text-dim);font-weight:700}
+  #commentsList{display:flex;flex-direction:column;gap:12px}
+  .commentCard{background:var(--surface);border-radius:16px;padding:14px;border:1px solid var(--border)}
+  .commentHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .commentAvatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+  .commentMeta{flex:1;min-width:0}
+  .commentAuthor{font-size:13px;font-weight:800}
+  .commentTime{font-size:11px;color:var(--text-dim);margin-top:1px}
+  .commentText{font-size:14px;line-height:1.5;color:rgba(255,255,255,.9);white-space:pre-wrap}
+  .commentActions{display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--text-dim);font-weight:700}
+  .commentActions span{cursor:pointer;transition:color .15s}
+  .commentActions span:active{color:var(--accent)}
+  .emptyComments{padding:40px 20px;text-align:center;color:var(--text-dim);font-size:13px}
+  .emptyComments .emo{font-size:36px;margin-bottom:8px;opacity:.5}
+
+  #commentInputBar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:12px 16px calc(0px + 12px);padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;gap:8px;align-items:center;z-index:20}
+  #commentInput{flex:1;padding:12px 16px;background:var(--surface2);border:1.5px solid var(--border);border-radius:24px;color:#fff;font-size:14px;font-weight:500;transition:border-color .2s}
+  #commentInput:focus{outline:none;border-color:var(--accent)}
+  #commentSendBtn{width:44px;height:44px;border-radius:50%;background:var(--gradient);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0;transition:transform .15s,opacity .2s}
+  #commentSendBtn:active{transform:scale(.9)}
+  #commentSendBtn:disabled{opacity:.4;cursor:default}
+
+  /* ==================== CREATE ==================== */
+  #createView{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--bg);z-index:80;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1)}
+  #createView.show{transform:translateX(0)}
+  #createHeader{display:flex;align-items:center;gap:12px;padding:calc(0px + 12px) 16px 12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg);z-index:10}
+  #createHeader h2{font-size:18px;font-weight:800;flex:1}
+  #createSubmit{padding:8px 18px;background:var(--gradient);color:#fff;border-radius:20px;font-size:13px;font-weight:800;transition:transform .15s,opacity .2s}
+  #createSubmit:active{transform:scale(.95)}
+  #createSubmit:disabled{opacity:.4}
+  #createBody{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch}
+  .formGroup{display:flex;flex-direction:column;gap:8px}
+  .formGroup label{font-size:11px;color:var(--text-dim);font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+  .formGroup input, .formGroup textarea, .formGroup select{width:100%;padding:14px 16px;background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;color:#fff;font-size:15px;font-weight:600;transition:border-color .2s}
+  .formGroup textarea{min-height:120px;resize:vertical;font-weight:500;line-height:1.5;font-family:inherit}
+  .formGroup input:focus, .formGroup textarea:focus, .formGroup select:focus{outline:none;border-color:var(--accent)}
+  .formGroup input::placeholder, .formGroup textarea::placeholder{color:rgba(255,255,255,.3);font-weight:500}
+
+  .catPicker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .catPick{aspect-ratio:1.3;min-height:72px;border-radius:14px;border:1.5px solid var(--border);background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:all .2s}
+  .catPick:active{transform:scale(.95)}
+  .catPick.active{border-color:var(--accent);background:rgba(255,90,58,.12)}
+  .catPick .emo{font-size:22px}
+  .catPick .name{font-size:10px;font-weight:700;color:var(--text-dim);text-align:center}
+  .catPick.active .name{color:var(--accent)}
+
+  .imagePicker{display:flex;gap:8px;flex-wrap:wrap}
+  .imageChoice{width:60px;height:60px;border-radius:12px;border:2px solid transparent;cursor:pointer;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;transition:all .15s}
+  .imageChoice.active{border-color:var(--accent);transform:scale(1.05);box-shadow:0 0 0 3px rgba(255,90,58,.2)}
+  .imageUpload{width:100%;padding:20px;border:2px dashed rgba(255,255,255,.15);border-radius:14px;text-align:center;cursor:pointer;transition:all .2s;font-size:13px;color:var(--text-dim);font-weight:600}
+  .imageUpload:active{border-color:var(--accent);background:rgba(255,90,58,.05)}
+  .imageUpload .ico{font-size:28px;display:block;margin-bottom:6px}
+  #uploadedPreview{width:100%;max-height:200px;border-radius:14px;object-fit:cover;display:none;margin-top:8px}
+
+  /* ==================== PROFILE ==================== */
+  #profileView{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--bg);z-index:80;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1)}
+  #profileView.show{transform:translateX(0)}
+  #profileHeader{display:flex;align-items:center;gap:12px;padding:calc(0px + 12px) 16px 12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg);z-index:10}
+  #profileHeader h2{font-size:18px;font-weight:800;flex:1}
+  #profileBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #profileBody::-webkit-scrollbar{display:none}
+  .profileHero{height:140px;background:var(--gradient);position:relative;overflow:hidden}
+  .profileHero::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(circle at 30% 50%,rgba(255,255,255,.2),transparent 60%)}
+  .profileInfo{padding:0 20px;position:relative;margin-top:-40px}
+  .profileAvatarBig{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;border:4px solid var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .profileName{margin-top:12px;font-size:22px;font-weight:900;letter-spacing:-.5px}
+  .profileUsername{font-size:13px;color:var(--text-dim);margin-top:2px;font-weight:600}
+  .profileStats{display:flex;gap:20px;margin-top:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+  .profileStat{text-align:center}
+  .profileStat .num{font-size:18px;font-weight:900}
+  .profileStat .lbl{font-size:10px;color:var(--text-dim);font-weight:700;letter-spacing:.3px;text-transform:uppercase;margin-top:2px}
+  .profilePosts{padding:20px}
+  .profilePosts h3{font-size:15px;font-weight:800;margin-bottom:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;font-size:11px}
+  .profilePostItem{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all .15s}
+  .profilePostItem:active{background:var(--surface2)}
+  .profilePostItem .cat{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+  .profilePostItem .title{font-size:14px;font-weight:700;line-height:1.35;margin-bottom:6px}
+  .profilePostItem .meta{font-size:11px;color:var(--text-dim);font-weight:600;display:flex;gap:12px}
+  .profileLogout{margin:20px;padding:14px;background:rgba(255,90,90,.1);color:#ff5a5a;border:1px solid rgba(255,90,90,.3);border-radius:14px;font-weight:800;text-align:center;cursor:pointer;transition:all .2s}
+  .profileLogout:active{background:rgba(255,90,90,.2)}
+
+  /* ==================== RSS ==================== */
+  .rssLoading{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;background:var(--bg);gap:16px;padding:40px;text-align:center}
+  .rssLoading.hidden{display:none}
+  .rssSpinner{width:44px;height:44px;border:4px solid rgba(255,255,255,.1);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .rssLoading .txt{color:var(--text-dim);font-size:13px;font-weight:600}
+  .rssError{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;background:var(--bg);gap:16px;padding:40px;text-align:center}
+  .rssError.hidden{display:none}
+  .rssError .emo{font-size:48px;opacity:.5}
+  .rssError .txt{color:var(--text-dim);font-size:13px;font-weight:600;max-width:280px;line-height:1.5}
+  .rssError button{padding:12px 28px;background:var(--gradient);border-radius:14px;font-weight:800;font-size:14px}
+
+  /* ==================== TOAST ==================== */
+  #toast{position:fixed;top:calc(0px + 80px);top:calc(env(safe-area-inset-top,0px) + 80px);left:50%;transform:translateX(-50%) translateY(-20px);background:rgba(20,20,30,.96);border:1px solid rgba(255,255,255,.15);padding:12px 20px;border-radius:20px;font-weight:700;font-size:13px;z-index:300;opacity:0;transition:all .3s;pointer-events:none;max-width:88vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--text-dim);font-size:13px;font-weight:600}
+
+  /* ==================== FIXES / ADDITIONS ==================== */
+  input,textarea,.postText,.commentText,.postTitle{user-select:text;-webkit-user-select:text}
+  button{-webkit-appearance:none;appearance:none}
+  .hdrBtn{width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;transition:all .2s;margin-left:8px}
+  #autoScrollBtn.active{background:var(--gradient);border-color:transparent;box-shadow:0 0 20px rgba(255,90,58,.6)}
+  #refreshBtn.spin{animation:spin 1s linear infinite}
+  #headerAvatar{margin-left:8px}
+  .catTab{margin-right:8px}
+  .feedCard .imgFallback{position:absolute;top:0;right:0;bottom:0;left:0}
+  .feedCard .imgFallback .feedCardEmoji{font-size:140px}
+  #pullHint{position:absolute;top:110px;left:50%;transform:translateX(-50%);z-index:45;padding:8px 16px;border-radius:20px;background:rgba(20,20,30,.92);font-size:12px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+  #pullHint.show{opacity:1}
+  #offlineBanner{position:fixed;left:12px;right:12px;bottom:84px;z-index:150;padding:10px 14px;border-radius:14px;background:rgba(60,40,10,.95);border:1px solid rgba(255,184,79,.4);color:#ffd9a0;font-size:12px;font-weight:700;text-align:center}
+  #offlineBanner.hidden{display:none}
+  .commentActions .liked{color:var(--accent)}
+  .postActionBtn.danger{color:#ff5a5a;margin-left:auto}
+  .srcLink{display:inline-block;margin-bottom:20px;padding:10px 20px;background:var(--gradient);border-radius:12px;font-size:13px;font-weight:800;color:#fff;text-decoration:none}
+  .profileEmpty{color:var(--text-dim);font-size:13px;padding:20px 0;text-align:center}
+  .profileSmallBtn{display:block;margin:0 20px 10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--border);text-align:center;font-weight:700;color:var(--text-dim);width:calc(100% - 40px)}
+  .profileHint{margin:0 20px 20px;font-size:11px;color:var(--text-mute);line-height:1.5}
+  #postView{z-index:85}
+  .rssError .txt small{display:block;margin-top:8px;color:var(--text-mute);font-weight:500}
+</style>
+</head>
+<body>
+
+<!-- ==================== AUTH ==================== -->
+<div id="authScreen">
+  <div class="authLogo">Forum</div>
+  <div class="authSub">Обсуждай мир</div>
+  <div class="authCard">
+    <div class="authTabs">
+      <button class="authTab active" data-auth-tab="register">Регистрация</button>
+      <button class="authTab" data-auth-tab="login">Вход</button>
+    </div>
+    <div id="registerForm">
+      <div class="authField"><label>Имя</label><input type="text" id="regName" placeholder="Как тебя зовут?" maxlength="30"></div>
+      <div class="authField"><label>Никнейм</label><input type="text" id="regUsername" placeholder="@username" maxlength="20"></div>
+      <div class="authField"><label>Пароль</label><input type="password" id="regPassword" placeholder="Минимум 4 символа" maxlength="40"></div>
+      <div class="authField"><label>Аватар</label><div class="avatarPicker" id="avatarPicker"></div></div>
+      <button class="authBtn" id="registerBtn">Создать аккаунт</button>
+      <div class="authError" id="regError"></div>
+    </div>
+    <div id="loginForm" style="display:none">
+      <div class="authField"><label>Никнейм</label><input type="text" id="loginUsername" placeholder="@username" maxlength="20"></div>
+      <div class="authField"><label>Пароль</label><input type="password" id="loginPassword" placeholder="Твой пароль" maxlength="40"></div>
+      <button class="authBtn" id="loginBtn">Войти</button>
+      <div class="authError" id="loginError"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div id="app" class="hidden">
+  <div id="header">
+    <div id="headerLogo">Forum</div>
+    <div id="headerSpacer"></div>
+    <button id="refreshBtn" class="hdrBtn" type="button" title="Обновить новости">⟳</button>
+    <button id="autoScrollBtn" class="hdrBtn active" type="button" title="Авто-листание: вкл">⏸</button>
+    <div id="headerAvatar" role="button" title="Профиль"></div>
+  </div>
+  <div id="categories"></div>
+  <div id="feed"></div>
+  <div id="pullHint">↓ Отпусти, чтобы обновить</div>
+  <div class="rssLoading" id="rssLoading">
+    <div class="rssSpinner"></div>
+    <div class="txt" id="rssLoadingText">Загружаю новости...</div>
+  </div>
+  <div class="rssError hidden" id="rssError">
+    <div class="emo">📡</div>
+    <div class="txt" id="rssErrorText">Не удалось загрузить новости.<br>Проверь соединение и попробуй снова.</div>
+    <button type="button" id="rssRetryBtn">Обновить</button>
+  </div>
+  <div id="bottomNav">
+    <button class="navBtn active" data-nav="feed"><span class="ico">🏠</span><span class="lbl">Лента</span></button>
+    <button class="navBtn" data-nav="search"><span class="ico">🔍</span><span class="lbl">Поиск</span></button>
+    <button class="navBtn create" data-nav="create"><span class="ico">+</span></button>
+    <button class="navBtn" data-nav="profile"><span class="ico">👤</span><span class="lbl">Профиль</span></button>
+  </div>
+</div>
+
+<!-- ==================== SEARCH / TRENDS ==================== -->
+<div id="searchView">
+  <div id="searchHeader">
+    <div id="searchHeaderTop">
+      <button class="backBtn" data-back="search">←</button>
+      <h2>Поиск и тренды</h2>
+    </div>
+    <div id="searchInputWrap">
+      <span class="ico">🔍</span>
+      <input type="text" id="searchInput" placeholder="Найти обсуждение или тему..." maxlength="80">
+      <div id="searchClear">✕</div>
+    </div>
+  </div>
+  <div id="searchBody"></div>
+</div>
+
+<!-- ==================== POST VIEW ==================== -->
+<div id="postView">
+  <div id="postHeader">
+    <button class="backBtn" data-back="post">←</button>
+    <div id="postHeaderTitle">Обсуждение</div>
+  </div>
+  <div id="postBody"></div>
+  <div id="commentInputBar">
+    <input type="text" id="commentInput" placeholder="Напиши комментарий..." maxlength="500">
+    <button id="commentSendBtn">➤</button>
+  </div>
+</div>
+
+<!-- ==================== CREATE ==================== -->
+<div id="createView">
+  <div id="createHeader">
+    <button class="backBtn" data-back="create">←</button>
+    <h2>Новое обсуждение</h2>
+    <button id="createSubmit" disabled>Опубликовать</button>
+  </div>
+  <div id="createBody">
+    <div class="formGroup"><label>Категория</label><div class="catPicker" id="catPicker"></div></div>
+    <div class="formGroup"><label>Заголовок</label><input type="text" id="createTitle" placeholder="О чём обсуждение?" maxlength="100"></div>
+    <div class="formGroup"><label>Описание</label><textarea id="createBodyText" placeholder="Расскажи подробнее..." maxlength="2000"></textarea></div>
+    <div class="formGroup">
+      <label>Обложка</label>
+      <div class="imagePicker" id="imagePicker"></div>
+      <div class="imageUpload" id="imageUploadBtn"><span class="ico">📷</span>Загрузить своё фото</div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none">
+      <img id="uploadedPreview">
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PROFILE ==================== -->
+<div id="profileView">
+  <div id="profileHeader">
+    <button class="backBtn" data-back="profile">←</button>
+    <h2>Профиль</h2>
+  </div>
+  <div id="profileBody"></div>
+</div>
+
+<div id="offlineBanner" class="hidden"></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+// ============================================================
+// CONFIG
+// ============================================================
+var APP_VERSION = '0.1';
+var STORAGE_KEY = 'forum_app_v1';
+var RSS_CACHE_KEY = 'forum_rss_cache_v3';
+var PROXY_PREF_KEY = 'forum_proxy_pref';
+var RSS_CACHE_TTL = 10 * 60 * 1000;      // свежий кэш: 10 минут
+var ITEMS_PER_SOURCE = 8;
+var AUTO_SCROLL_MS = 6000;
+var USER_PAUSE_MS = 10000;
+
+var AVATARS = ['🦊','🐱','🐶','🦁','🐯','🐻','🐼','🦉','🐸','🐵','🦄','🐙'];
+var AVATAR_COLORS = [
+  ['#ff5a3a','#8b5cf6'], ['#5a8aff','#8b5cf6'], ['#ff5a8a','#ffb84f'],
+  ['#4fdcb8','#5a8aff'], ['#ffd76a','#ff8c5c'], ['#a86bff','#5a8aff'],
+  ['#ff5a3a','#ffb84f'], ['#4fdcb8','#7fffdc'], ['#ff9b4f','#ff5a8a'],
+  ['#5a8aff','#4fdcb8'], ['#ff5a3a','#ffd76a'], ['#8b5cf6','#ff5a8a'],
+];
+
+var CATEGORIES = [
+  { id:'all',      name:'Все',        emo:'🌍' },
+  { id:'politics', name:'Политика',   emo:'🏛' },
+  { id:'showbiz',  name:'Шоу-бизнес', emo:'🎬' },
+  { id:'auto',     name:'Авто',       emo:'🚗' },
+  { id:'tech',     name:'Инновации',  emo:'💡' },
+  { id:'events',   name:'События',    emo:'🎉' },
+];
+
+var RSS_SOURCES = {
+  politics: [
+    { name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', emoji: '🌍', color: ['#5a8aff','#8b5cf6'] },
+    { name: 'The Guardian World', url: 'https://www.theguardian.com/world/rss', emoji: '📰', color: ['#4fdcb8','#5a8aff'] },
+    { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', emoji: '📡', color: ['#ffb84f','#ff5a3a'] },
+  ],
+  showbiz: [
+    { name: 'Variety', url: 'https://variety.com/feed/', emoji: '🎬', color: ['#ff5a8a','#8b5cf6'] },
+    { name: 'Hollywood Reporter', url: 'https://www.hollywoodreporter.com/feed/', emoji: '🎥', color: ['#ffd76a','#ff5a3a'] },
+  ],
+  auto: [
+    { name: 'Electrek', url: 'https://electrek.co/feed/', emoji: '⚡', color: ['#5a8aff','#4fdcb8'] },
+    { name: 'Motor1', url: 'https://www.motor1.com/rss/news/all/', emoji: '🏎', color: ['#ff5a3a','#ffd76a'] },
+  ],
+  tech: [
+    { name: 'TechCrunch', url: 'https://techcrunch.com/feed/', emoji: '💻', color: ['#4fdcb8','#8b5cf6'] },
+    { name: 'The Verge', url: 'https://www.theverge.com/rss/index.xml', emoji: '🔬', color: ['#5a8aff','#4fdcb8'] },
+    { name: 'Wired', url: 'https://www.wired.com/feed/rss', emoji: '🤖', color: ['#4fdcb8','#5a8aff'] },
+  ],
+  events: [
+    { name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', emoji: '🌍', color: ['#ffb84f','#ff5a3a'] },
+    { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', emoji: '📰', color: ['#ff5a8a','#5a8aff'] },
+  ],
+};
+
+// Публичные CORS-прокси (нужны только в браузере; в Android-приложении новости качаются напрямую)
+var CORS_PROXIES = [
+  { name: 'allorigins.win', build: function(u){ return 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u); } },
+  { name: 'corsproxy.io',   build: function(u){ return 'https://corsproxy.io/?url=' + encodeURIComponent(u); } },
+  { name: 'codetabs.com',   build: function(u){ return 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(u); } },
+  { name: 'cors.dev',       build: function(u){ return 'https://proxy.cors.dev/' + u; } },
+];
+
+// Обложки для своих обсуждений
+var COVERS = [
+  { emoji:'💬', bg:'linear-gradient(135deg,#ff5a3a,#8b5cf6)' },
+  { emoji:'🔥', bg:'linear-gradient(135deg,#ffb84f,#ff5a3a)' },
+  { emoji:'🚀', bg:'linear-gradient(135deg,#5a8aff,#8b5cf6)' },
+  { emoji:'🎬', bg:'linear-gradient(135deg,#ff5a8a,#8b5cf6)' },
+  { emoji:'🚗', bg:'linear-gradient(135deg,#5a8aff,#4fdcb8)' },
+  { emoji:'🏛', bg:'linear-gradient(135deg,#4fdcb8,#5a8aff)' },
+  { emoji:'🎉', bg:'linear-gradient(135deg,#ffd76a,#ff8c5c)' },
+  { emoji:'🤔', bg:'linear-gradient(135deg,#a86bff,#5a8aff)' },
+];
+
+var STOPWORDS = {};
+('about after again against their there these those which while would could should where being other under since still years first today world media video photos watch says said with from have this that will into over more than they what when your some been were also amid makes just because before during without within every people police report reports latest update '
++ 'который которые после перед можно нужно будет было были чтобы этого этой также более очень всех когда только через между россии новости')
+  .split(' ').forEach(function(w){ STOPWORDS[w] = true; });
+
+// ============================================================
+// HELPERS
+// ============================================================
+function $(id){ return document.getElementById(id); }
+function uid(){ return 'id_' + Math.random().toString(36).slice(2, 11) + '_' + Date.now().toString(36); }
+function timeAgo(ts){
+  ts = Number(ts);
+  if (!isFinite(ts) || ts <= 0) return '';
+  var s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'только что';
+  if (s < 3600) { var m = Math.floor(s/60); return m + ' ' + plural(m,'минуту','минуты','минут') + ' назад'; }
+  if (s < 86400) { var h = Math.floor(s/3600); return h + ' ' + plural(h,'час','часа','часов') + ' назад'; }
+  if (s < 604800) { var d = Math.floor(s/86400); return d + ' ' + plural(d,'день','дня','дней') + ' назад'; }
+  return new Date(ts).toLocaleDateString('ru-RU');
+}
+function hhmm(ts){ var d = new Date(ts); return ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2); }
+function hashStr(str){
+  str = String(str || '');
+  var h = 0;
+  for (var i = 0; i < str.length; i++){ h = ((h << 5) - h) + str.charCodeAt(i); h |= 0; }
+  return Math.abs(h);
+}
+function escapeHtml(s){
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+}
+function safeColor(c){ return /^#[0-9a-f]{3,8}$/i.test(String(c)) ? c : '#555566'; }
+function grad(colors, radial){
+  var a = safeColor(colors && colors[0]), b = safeColor(colors && colors[1]);
+  return radial ? 'radial-gradient(circle at 35% 30%,' + a + ',' + b + ')' : 'linear-gradient(135deg,' + a + ',' + b + ')';
+}
+function safeBg(bg){
+  // разрешаем только градиенты из нашего набора / из цветов
+  return /^linear-gradient\(135deg,#[0-9a-f]{3,8},#[0-9a-f]{3,8}\)$/i.test(String(bg)) ? bg : COVERS[0].bg;
+}
+function safeLink(u){
+  u = String(u || '').trim();
+  return /^https?:\/\//i.test(u) ? u : '';
+}
+function safeImg(u){
+  u = String(u || '').trim();
+  if (/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+\/=]+$/i.test(u)) return u;
+  if (u.indexOf('//') === 0) u = 'https:' + u;
+  if (/^http:\/\//i.test(u)) u = 'https://' + u.slice(7);
+  return /^https:\/\//i.test(u) ? u : '';
+}
+var toastTimer = null;
+function showToast(msg){
+  var el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2600);
+}
+// Безопасное удаление HTML-тегов: DOMParser не запускает скрипты и не грузит картинки
+// (в оригинале был div.innerHTML — это XSS через <img onerror> из RSS)
+var htmlParser = new DOMParser();
+function stripHtml(html){
+  if (!html) return '';
+  try {
+    var doc = htmlParser.parseFromString('<body>' + html + '</body>', 'text/html');
+    return (doc.body.textContent || '').replace(/[ \t\r\f\v]+/g, ' ').replace(/\n\s*\n\s*/g, '\n\n').trim();
+  } catch(e){ return String(html).replace(/<[^>]*>/g, ' ').trim(); }
+}
+function plural(n, one, few, many){
+  var mod10 = n % 10, mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+  return many;
+}
+function firstEl(parent, names){
+  for (var i = 0; i < names.length; i++){
+    var el = parent.getElementsByTagName(names[i])[0];
+    if (el) return el;
+  }
+  return null;
+}
+function textOf(parent, names){ var el = firstEl(parent, names); return el ? (el.textContent || '').trim() : ''; }
+
+// SHA-256 (пароли хранятся не открытым текстом). Аккаунты только локальные, на этом устройстве.
+function sha256(str){
+  var ascii = unescape(encodeURIComponent(str));
+  function rr(v, a){ return (v >>> a) | (v << (32 - a)); }
+  var maxWord = Math.pow(2, 32), i, j, result = '', words = [];
+  var bitLen = ascii.length * 8, hash = [], k = [], primeCounter = 0, isComposite = {};
+  for (var cand = 2; primeCounter < 64; cand++){
+    if (!isComposite[cand]){
+      for (i = 0; i < 313; i += cand) isComposite[i] = cand;
+      hash[primeCounter] = (Math.pow(cand, .5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(cand, 1/3) * maxWord) | 0;
+    }
+  }
+  hash = hash.slice(0, 8);
+  ascii += '\x80';
+  while (ascii.length % 64 - 56) ascii += '\x00';
+  for (i = 0; i < ascii.length; i++){ j = ascii.charCodeAt(i); words[i >> 2] |= j << ((3 - i) % 4) * 8; }
+  words[words.length] = ((bitLen / maxWord) | 0);
+  words[words.length] = bitLen;
+  for (j = 0; j < words.length;){
+    var w = words.slice(j, j += 16), oldHash = hash;
+    hash = hash.slice(0, 8);
+    for (i = 0; i < 64; i++){
+      var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+      var t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i]
+        + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(t1 + t2) | 0].concat(hash);
+      hash[4] = (hash[4] + t1) | 0;
+    }
+    for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (i = 0; i < 8; i++) for (j = 3; j + 1; j--){ var b = (hash[i] >> (j * 8)) & 255; result += ((b < 16) ? 0 : '') + b.toString(16); }
+  return result;
+}
+function hashPassword(pw, salt){ return sha256(salt + ':' + pw); }
+
+// ============================================================
+// СЕТЬ: нативный мост (Android) → прямой запрос → CORS-прокси
+// ============================================================
+var NativeNet = {
+  seq: 0,
+  pending: {},
+  available: function(){ return !!(window.ForumNative && typeof window.ForumNative.fetchText === 'function'); },
+  fetchText: function(url, ms){
+    var self = this;
+    return new Promise(function(resolve, reject){
+      var id = String(++self.seq);
+      var timer = setTimeout(function(){ delete self.pending[id]; reject(new Error('timeout')); }, ms);
+      self.pending[id] = { resolve: resolve, reject: reject, timer: timer };
+      try { window.ForumNative.fetchText(id, url); }
+      catch(e){ clearTimeout(timer); delete self.pending[id]; reject(e); }
+    });
+  },
+};
+// Вызывается из Java после загрузки
+window.__forumNativeDone = function(id, ok, status, text){
+  var p = NativeNet.pending[id];
+  if (!p) return;
+  clearTimeout(p.timer);
+  delete NativeNet.pending[id];
+  if (ok) p.resolve(text); else p.reject(new Error('HTTP ' + status + ' ' + (text || '')));
+};
+
+function fetchTextTimeout(url, ms){
+  var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer;
+  var timeout = new Promise(function(_, reject){
+    timer = setTimeout(function(){ if (controller) controller.abort(); reject(new Error('timeout')); }, ms);
+  });
+  var req = fetch(url, controller ? { signal: controller.signal, cache: 'no-store' } : { cache: 'no-store' })
+    .then(function(res){ if (!res.ok) throw new Error('HTTP ' + res.status); return res.text(); });
+  return Promise.race([req, timeout]).then(function(t){ clearTimeout(timer); return t; }, function(e){ clearTimeout(timer); throw e; });
+}
+
+function looksLikeFeed(xml){
+  if (!xml || xml.length < 100) return false;
+  var head = xml.slice(0, 2000).toLowerCase();
+  if (head.indexOf('<rss') === -1 && head.indexOf('<feed') === -1 && head.indexOf('<rdf') === -1 && head.indexOf('<channel') === -1) return false;
+  return true;
+}
+
+// ============================================================
+// RSS
+// ============================================================
+var RSSParser = {
+  cache: null,
+
+  loadCache: function(){
+    if (this.cache) return this.cache;
+    try { var raw = localStorage.getItem(RSS_CACHE_KEY); this.cache = raw ? JSON.parse(raw) : null; }
+    catch(e){ this.cache = null; }
+    if (!this.cache || !Array.isArray(this.cache.posts)) this.cache = null;
+    return this.cache;
+  },
+  saveCache: function(posts){
+    this.cache = { ts: Date.now(), posts: posts };
+    try { localStorage.setItem(RSS_CACHE_KEY, JSON.stringify(this.cache)); }
+    catch(e){
+      // не влезло: сохраняем без длинных текстов
+      try {
+        var slim = posts.map(function(p){ var c = Object.assign({}, p); c.body = (c.body || '').slice(0, 600); return c; });
+        localStorage.setItem(RSS_CACHE_KEY, JSON.stringify({ ts: this.cache.ts, posts: slim }));
+      } catch(e2){ console.warn('RSS cache not saved', e2); }
+    }
+  },
+
+  proxyOrder: function(){
+    var pref = 0;
+    try { pref = parseInt(localStorage.getItem(PROXY_PREF_KEY) || '0', 10) || 0; } catch(e){}
+    var order = [];
+    for (var i = 0; i < CORS_PROXIES.length; i++) order.push((pref + i) % CORS_PROXIES.length);
+    return order;
+  },
+
+  fetchFeed: async function(url){
+    var errors = [];
+    if (NativeNet.available()){
+      try {
+        var t = await NativeNet.fetchText(url, 15000);
+        if (looksLikeFeed(t)) return t;
+        errors.push('native: not a feed');
+      } catch(e){ errors.push('native: ' + e.message); }
+    }
+    // Прямой запрос (сработает, если сайт разрешает CORS)
+    try {
+      var d = await fetchTextTimeout(url, 5000);
+      if (looksLikeFeed(d)) return d;
+    } catch(e){ errors.push('direct: ' + e.message); }
+    var order = this.proxyOrder();
+    for (var n = 0; n < order.length; n++){
+      var idx = order[n], proxy = CORS_PROXIES[idx];
+      try {
+        var x = await fetchTextTimeout(proxy.build(url), 9000);
+        if (!looksLikeFeed(x)) throw new Error('not a feed');
+        try { localStorage.setItem(PROXY_PREF_KEY, String(idx)); } catch(e){}
+        return x;
+      } catch(e){ errors.push(proxy.name + ': ' + e.message); }
+    }
+    throw new Error(errors.join('; '));
+  },
+
+  parse: function(xml, source){
+    var doc = new DOMParser().parseFromString(xml, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('Invalid XML');
+    var items = doc.getElementsByTagName('item');
+    if (!items.length) items = doc.getElementsByTagName('entry');
+    var results = [];
+    for (var i = 0; i < items.length && results.length < ITEMS_PER_SOURCE; i++){
+      var item = items[i];
+      var title = stripHtml(textOf(item, ['title']));
+      if (!title) continue;
+
+      var link = '';
+      var links = item.getElementsByTagName('link');
+      for (var l = 0; l < links.length && !link; l++){
+        var lt = (links[l].textContent || '').trim();
+        var href = links[l].getAttribute('href');
+        var rel = links[l].getAttribute('rel');
+        if (lt) link = lt; else if (href && (!rel || rel === 'alternate')) link = href;
+      }
+      var description = textOf(item, ['content:encoded', 'description', 'summary', 'content']);
+      var pubDate = textOf(item, ['pubDate', 'published', 'updated', 'dc:date']);
+      var guid = textOf(item, ['guid', 'id']) || link || (source.name + '_' + title);
+
+      var image = null;
+      var enc = item.getElementsByTagName('enclosure');
+      for (var q = 0; q < enc.length && !image; q++){
+        var ty = enc[q].getAttribute('type') || '';
+        if (ty.indexOf('image') === 0) image = enc[q].getAttribute('url');
+      }
+      if (!image){
+        var media = item.getElementsByTagName('media:content');
+        for (var m = 0; m < media.length && !image; m++){
+          var med = media[m].getAttribute('medium'), mt = media[m].getAttribute('type') || '';
+          if (media[m].getAttribute('url') && (med === 'image' || mt.indexOf('image') === 0 || (!med && !mt))) image = media[m].getAttribute('url');
+        }
+      }
+      if (!image){
+        var th = firstEl(item, ['media:thumbnail', 'thumbnail']);
+        if (th && th.getAttribute('url')) image = th.getAttribute('url');
+      }
+      if (!image && description){
+        var mm = description.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (mm) image = mm[1].replace(/&amp;/g, '&');
+      }
+
+      var text = stripHtml(description);
+      var ts = pubDate ? new Date(pubDate).getTime() : NaN;
+      if (!isFinite(ts)) ts = Date.now() - i * 60000;
+
+      results.push({
+        id: 'rss_' + hashStr(guid),
+        sourceName: source.name,
+        sourceEmoji: source.emoji,
+        sourceColor: source.color,
+        title: title,
+        excerpt: text.slice(0, 180).trim() || 'Читайте подробнее в источнике',
+        body: text.slice(0, 4000) || 'Полная версия доступна по ссылке.',
+        url: safeLink(link),
+        image: safeImg(image) || null,
+        publishedAt: ts,
+      });
+    }
+    return results;
+  },
+
+  // Возвращает { posts, ts, fromCache, stale, okCount, failCount }
+  loadAll: async function(forceRefresh){
+    var cached = this.loadCache();
+    if (!forceRefresh && cached && (Date.now() - cached.ts) < RSS_CACHE_TTL && cached.posts.length){
+      return { posts: cached.posts, ts: cached.ts, fromCache: true, stale: false, okCount: 0, failCount: 0 };
+    }
+    // Один запрос на каждый уникальный URL; категории собираем в массив
+    var feeds = {}, order = [];
+    Object.keys(RSS_SOURCES).forEach(function(cat){
+      RSS_SOURCES[cat].forEach(function(src){
+        if (!feeds[src.url]){ feeds[src.url] = { source: src, cats: [] }; order.push(src.url); }
+        feeds[src.url].cats.push(cat);
+      });
+    });
+    var self = this, okCount = 0, failCount = 0;
+    var lists = await Promise.all(order.map(function(url){
+      var f = feeds[url];
+      return self.fetchFeed(url).then(function(xml){
+        var items = self.parse(xml, f.source);
+        okCount++;
+        return items.map(function(it){ it.cats = f.cats.slice(); it.category = f.cats[0]; return it; });
+      }).catch(function(e){ failCount++; console.warn('RSS source failed:', f.source.name, e.message); return []; });
+    }));
+    var seen = {}, all = [];
+    lists.forEach(function(list){ list.forEach(function(p){ if (!seen[p.id]){ seen[p.id] = 1; all.push(p); } }); });
+    all.sort(function(a, b){ return b.publishedAt - a.publishedAt; });
+
+    if (all.length){
+      this.saveCache(all);
+      return { posts: all, ts: Date.now(), fromCache: false, stale: false, okCount: okCount, failCount: failCount };
+    }
+    if (cached && cached.posts.length){
+      return { posts: cached.posts, ts: cached.ts, fromCache: true, stale: true, okCount: 0, failCount: failCount };
+    }
+    throw new Error('Не удалось загрузить ни одного источника');
+  },
+};
+
+// ============================================================
+// ХРАНИЛИЩЕ
+// ============================================================
+var Store = {
+  data: null,
+  load: function(){
+    var d = null;
+    try { var raw = localStorage.getItem(STORAGE_KEY); if (raw) d = JSON.parse(raw); } catch(e){ d = null; }
+    this.data = this.normalize(d);
+    this.save();
+  },
+  normalize: function(d){
+    if (!d || typeof d !== 'object') d = {};
+    if (!Array.isArray(d.users)) d.users = [];
+    if (!Array.isArray(d.posts)) d.posts = [];
+    if (!d.rssMeta || typeof d.rssMeta !== 'object') d.rssMeta = {};
+    if (!d.settings || typeof d.settings !== 'object') d.settings = { autoScroll: true };
+    d.users = d.users.filter(function(u){ return u && u.id && u.username; });
+    d.posts = d.posts.filter(function(p){ return p && p.id && p.author; });
+    d.posts.forEach(function(p){
+      if (!Array.isArray(p.comments)) p.comments = [];
+      if (!Array.isArray(p.likedBy)) p.likedBy = [];
+      if (typeof p.likes !== 'number') p.likes = 0;
+      p.comments.forEach(function(c){ if (!Array.isArray(c.likedBy)) c.likedBy = []; });
+    });
+    Object.keys(d.rssMeta).forEach(function(k){
+      var m = d.rssMeta[k];
+      if (!m || typeof m !== 'object'){ delete d.rssMeta[k]; return; }
+      if (!Array.isArray(m.comments)) m.comments = [];
+      if (!Array.isArray(m.likedBy)) m.likedBy = [];
+      m.comments.forEach(function(c){ if (!Array.isArray(c.likedBy)) c.likedBy = []; });
+    });
+    if (d.currentUserId && !d.users.some(function(u){ return u.id === d.currentUserId; })) d.currentUserId = null;
+    return d;
+  },
+  save: function(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data)); return true; }
+    catch(e){
+      console.error('save failed', e);
+      showToast('Не хватает памяти для сохранения. Удали старые фото-обсуждения.');
+      return false;
+    }
+  },
+  getUser: function(id){ return this.data.users.filter(function(u){ return u.id === id; })[0] || null; },
+  getCurrentUser: function(){ return this.data.currentUserId ? this.getUser(this.data.currentUserId) : null; },
+};
+
+function authorSnapshot(u){ return { id: u.id, name: u.name, username: u.username, avatar: u.avatar, color: u.color }; }
+
+// ============================================================
+// APP
+// ============================================================
+var App = {
+  state: {
+    view: 'auth',
+    currentPostId: null,
+    currentCategory: 'all',
+    autoScroll: true,
+    autoScrollTimer: null,
+    pausedUntil: 0,
+    programmaticScroll: false,
+    rssPosts: [],
+    rssLoaded: false,
+    rssLoading: false,
+    rssTs: 0,
+    searchQuery: '',
+    create: { category: 'politics', cover: 0, image: null },
+  },
+
+  init: function(){
+    Store.load();
+    this.state.autoScroll = Store.data.settings.autoScroll !== false;
+    this.setupAuth();
+    this.setupUI();
+    this.setupCreate();
+    this.updateAutoScrollBtn();
+    if (Store.getCurrentUser()) this.enterApp(); else this.showAuth();
+  },
+
+  // ---------- AUTH ----------
+  setupAuth: function(){
+    var self = this;
+    var picker = $('avatarPicker');
+    picker.innerHTML = AVATARS.map(function(a, i){
+      return '<button type="button" class="avatarOpt ' + (i === 0 ? 'active' : '') + '" data-avatar="' + i + '" style="background:' + grad(AVATAR_COLORS[i], true) + '">' + a + '</button>';
+    }).join('');
+    picker.addEventListener('click', function(e){
+      var btn = e.target.closest('[data-avatar]');
+      if (!btn) return;
+      picker.querySelectorAll('.avatarOpt').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+    document.querySelectorAll('.authTab').forEach(function(tab){
+      tab.addEventListener('click', function(){
+        document.querySelectorAll('.authTab').forEach(function(t){ t.classList.remove('active'); });
+        tab.classList.add('active');
+        var mode = tab.getAttribute('data-auth-tab');
+        $('registerForm').style.display = mode === 'register' ? 'block' : 'none';
+        $('loginForm').style.display = mode === 'login' ? 'block' : 'none';
+      });
+    });
+    $('registerBtn').addEventListener('click', function(){ self.register(); });
+    $('loginBtn').addEventListener('click', function(){ self.login(); });
+    $('regPassword').addEventListener('keydown', function(e){ if (e.key === 'Enter') self.register(); });
+    $('loginPassword').addEventListener('keydown', function(e){ if (e.key === 'Enter') self.login(); });
+    // если аккаунты уже есть, открываем вкладку «Вход»
+    if (Store.data.users.length) document.querySelector('.authTab[data-auth-tab="login"]').click();
+  },
+
+  register: function(){
+    var name = $('regName').value.trim();
+    var username = $('regUsername').value.trim().replace(/^@/, '');
+    var password = $('regPassword').value;
+    var activeAv = document.querySelector('.avatarOpt.active');
+    var avatarIdx = parseInt(activeAv ? activeAv.getAttribute('data-avatar') : '0', 10) || 0;
+    var errorEl = $('regError');
+    errorEl.textContent = '';
+    if (name.length < 2){ errorEl.textContent = 'Имя должно быть не короче 2 символов'; return; }
+    if (username.length < 3){ errorEl.textContent = 'Никнейм должен быть не короче 3 символов'; return; }
+    if (!/^[a-zA-Z0-9_]+$/.test(username)){ errorEl.textContent = 'Никнейм: только латиница, цифры и _'; return; }
+    if (password.length < 4){ errorEl.textContent = 'Пароль минимум 4 символа'; return; }
+    var lower = username.toLowerCase();
+    if (Store.data.users.some(function(u){ return u.username.toLowerCase() === lower; })){ errorEl.textContent = 'Никнейм уже занят'; return; }
+    var salt = uid();
+    var user = { id: uid(), name: name, username: username, salt: salt, passwordHash: hashPassword(password, salt),
+                 avatar: AVATARS[avatarIdx], color: AVATAR_COLORS[avatarIdx], createdAt: Date.now() };
+    Store.data.users.push(user);
+    Store.data.currentUserId = user.id;
+    if (!Store.save()){ Store.data.users.pop(); Store.data.currentUserId = null; errorEl.textContent = 'Не удалось сохранить аккаунт'; return; }
+    $('regPassword').value = '';
+    this.enterApp();
+    showToast('Добро пожаловать, ' + name + '! 🎉');
+  },
+
+  login: function(){
+    var username = $('loginUsername').value.trim().replace(/^@/, '');
+    var password = $('loginPassword').value;
+    var errorEl = $('loginError');
+    errorEl.textContent = '';
+    if (!username || !password){ errorEl.textContent = 'Заполни все поля'; return; }
+    var lower = username.toLowerCase();
+    var user = Store.data.users.filter(function(u){ return u.username.toLowerCase() === lower; })[0];
+    var ok = false;
+    if (user){
+      if (user.passwordHash) ok = hashPassword(password, user.salt || '') === user.passwordHash;
+      else if (typeof user.password === 'string'){ // старый формат: пароль открытым текстом → переводим в хэш
+        ok = user.password === password;
+        if (ok){ user.salt = uid(); user.passwordHash = hashPassword(password, user.salt); delete user.password; }
+      }
+    }
+    if (!ok){ errorEl.textContent = 'Неверный никнейм или пароль'; return; }
+    Store.data.currentUserId = user.id;
+    Store.save();
+    $('loginPassword').value = '';
+    this.enterApp();
+    showToast('С возвращением, ' + user.name + '! 👋');
+  },
+
+  logout: function(){
+    if (!confirm('Выйти из аккаунта?')) return;
+    Store.data.currentUserId = null;
+    Store.save();
+    this.showAuth();
+  },
+
+  showAuth: function(){
+    this.stopAutoScroll();
+    this.state.view = 'auth';
+    $('authScreen').classList.remove('hidden');
+    $('app').classList.add('hidden');
+    this.hideOverlays();
+    $('regError').textContent = '';
+    $('loginError').textContent = '';
+  },
+
+  enterApp: function(){
+    $('authScreen').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    this.state.view = 'feed';
+    this.setActiveNav('feed');
+    this.updateHeaderAvatar();
+    this.renderCategories();
+    if (this.state.rssLoaded) this.renderFeed(); else this.loadRSS(false);
+    this.startAutoScroll();
+  },
+
+  updateHeaderAvatar: function(){
+    var user = Store.getCurrentUser();
+    if (!user) return;
+    var el = $('headerAvatar');
+    el.textContent = user.avatar;
+    el.style.background = grad(user.color, true);
+  },
+
+  // ---------- UI WIRING (все обработчики, которых не было в обрезанном файле) ----------
+  setupUI: function(){
+    var self = this;
+    $('autoScrollBtn').addEventListener('click', function(){ self.toggleAutoScroll(); });
+    $('refreshBtn').addEventListener('click', function(){ self.reloadRSS(); });
+    $('rssRetryBtn').addEventListener('click', function(){ self.reloadRSS(); });
+    $('headerAvatar').addEventListener('click', function(){ self.showProfile(); });
+    document.querySelectorAll('.navBtn[data-nav]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var n = b.getAttribute('data-nav');
+        if (n === 'feed') self.showFeed();
+        else if (n === 'search') self.showSearch();
+        else if (n === 'create') self.showCreate();
+        else if (n === 'profile') self.showProfile();
+      });
+    });
+    document.querySelectorAll('[data-back]').forEach(function(b){
+      b.addEventListener('click', function(){
+        var v = b.getAttribute('data-back');
+        if (v === 'search') self.closeSearch();
+        else if (v === 'post') self.closePost();
+        else if (v === 'create') self.closeCreate();
+        else if (v === 'profile') self.closeProfile();
+      });
+    });
+
+    // Категории (делегирование: обработчик один раз)
+    $('categories').addEventListener('click', function(e){
+      var btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      self.setCategory(btn.getAttribute('data-cat'));
+    });
+
+    // Лента
+    var feed = $('feed');
+    feed.addEventListener('click', function(e){
+      var card = e.target.closest('[data-post]');
+      if (card) self.openPost(card.getAttribute('data-post'));
+    });
+    var userPause = function(){ self.state.pausedUntil = Date.now() + USER_PAUSE_MS; };
+    ['touchstart', 'wheel', 'mousedown', 'keydown'].forEach(function(ev){ feed.addEventListener(ev, userPause, { passive: true }); });
+
+    // Потянуть вниз для обновления
+    var startY = null, pulled = false;
+    feed.addEventListener('touchstart', function(e){ startY = (feed.scrollTop <= 0 && e.touches.length === 1) ? e.touches[0].clientY : null; pulled = false; }, { passive: true });
+    feed.addEventListener('touchmove', function(e){
+      if (startY === null) return;
+      var dy = e.touches[0].clientY - startY;
+      pulled = dy > 90 && feed.scrollTop <= 0;
+      $('pullHint').classList.toggle('show', pulled);
+    }, { passive: true });
+    feed.addEventListener('touchend', function(){
+      $('pullHint').classList.remove('show');
+      if (pulled) self.reloadRSS();
+      startY = null; pulled = false;
+    }, { passive: true });
+
+    // Картинки: при ошибке показываем запасной фон (вместо inline onerror со вставкой строк)
+    document.addEventListener('error', function(e){
+      var t = e.target;
+      if (!t || t.tagName !== 'IMG' || !t.classList.contains('fbImg')) return;
+      t.style.display = 'none';
+      var fb = t.nextElementSibling;
+      if (fb && fb.classList.contains('imgFallback')) fb.style.display = '';
+    }, true);
+
+    // Внешние ссылки: в Android открываем в браузере
+    document.addEventListener('click', function(e){
+      var a = e.target.closest('a[data-ext]');
+      if (!a) return;
+      e.preventDefault();
+      var url = safeLink(a.getAttribute('href'));
+      if (!url) return;
+      if (window.ForumNative && window.ForumNative.openExternal) window.ForumNative.openExternal(url);
+      else window.open(url, '_blank', 'noopener');
+    });
+
+    // Поиск
+    var input = $('searchInput');
+    input.addEventListener('input', function(){ self.handleSearchInput(); });
+    $('searchClear').addEventListener('click', function(){
+      input.value = '';
+      $('searchClear').classList.remove('show');
+      self.state.searchQuery = '';
+      self.renderSearchInitial();
+    });
+    $('searchBody').addEventListener('click', function(e){
+      var t = e.target.closest('[data-trend]');
+      if (t){
+        var tag = t.getAttribute('data-trend');
+        input.value = tag;
+        $('searchClear').classList.add('show');
+        self.state.searchQuery = tag;
+        self.renderSearchResults(tag);
+        return;
+      }
+      var c = e.target.closest('[data-searchcat]');
+      if (c){ self.closeSearch(); self.setCategory(c.getAttribute('data-searchcat')); return; }
+      var p = e.target.closest('[data-post]');
+      if (p) self.openPost(p.getAttribute('data-post'));
+    });
+
+    // Пост и комментарии
+    var cInput = $('commentInput'), sendBtn = $('commentSendBtn');
+    cInput.addEventListener('input', function(){ sendBtn.disabled = !cInput.value.trim(); });
+    cInput.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); self.addComment(); } });
+    sendBtn.addEventListener('click', function(){ self.addComment(); });
+    $('postBody').addEventListener('click', function(e){
+      var b = e.target.closest('[data-action]');
+      if (!b) return;
+      var act = b.getAttribute('data-action'), id = b.getAttribute('data-id');
+      if (act === 'like') self.toggleLike(self.state.currentPostId);
+      else if (act === 'focusComment') cInput.focus();
+      else if (act === 'likeComment') self.toggleCommentLike(id);
+      else if (act === 'deleteComment') self.deleteComment(id);
+      else if (act === 'deletePost') self.deletePost(self.state.currentPostId);
+    });
+
+    // Профиль
+    $('profileBody').addEventListener('click', function(e){
+      var p = e.target.closest('[data-post]');
+      if (p){ self.openPost(p.getAttribute('data-post')); return; }
+      var b = e.target.closest('[data-action]');
+      if (!b) return;
+      var act = b.getAttribute('data-action');
+      if (act === 'logout') self.logout();
+      else if (act === 'clearCache'){ try { localStorage.removeItem(RSS_CACHE_KEY); } catch(err){} RSSParser.cache = null; showToast('Кэш новостей очищен'); self.reloadRSS(); }
+    });
+
+    // Сеть
+    window.addEventListener('online', function(){ self.updateOfflineBanner(); if (!self.state.rssLoaded || self.state.rssStale) self.loadRSS(true); });
+    window.addEventListener('offline', function(){ self.updateOfflineBanner(); });
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden) self.stopAutoScroll();
+      else if (self.state.view === 'feed') self.startAutoScroll();
+    });
+  },
+
+  updateOfflineBanner: function(){
+    var el = $('offlineBanner');
+    var offline = (typeof navigator.onLine === 'boolean') && !navigator.onLine;
+    if (offline || this.state.rssStale){
+      el.textContent = offline
+        ? 'Нет интернета' + (this.state.rssTs ? ' — показаны сохранённые новости от ' + hhmm(this.state.rssTs) : '')
+        : 'Источники не ответили — показаны сохранённые новости от ' + hhmm(this.state.rssTs);
+      el.classList.toggle('hidden', this.state.view === 'auth');
+    } else el.classList.add('hidden');
+  },
+
+  // ---------- RSS ----------
+  loadRSS: async function(forceRefresh){
+    if (this.state.rssLoading) return;
+    this.state.rssLoading = true;
+    var loadingEl = $('rssLoading'), errorEl = $('rssError'), refreshBtn = $('refreshBtn');
+    var hasPosts = this.state.rssPosts.length > 0;
+    errorEl.classList.add('hidden');
+    refreshBtn.classList.add('spin');
+    if (!hasPosts){
+      $('rssLoadingText').textContent = NativeNet.available() ? 'Загружаю новости...' : 'Загружаю новости через прокси... (до 30 сек)';
+      loadingEl.classList.remove('hidden');
+    }
+    try {
+      var r = await RSSParser.loadAll(forceRefresh);
+      this.state.rssPosts = r.posts;
+      this.state.rssLoaded = true;
+      this.state.rssTs = r.ts;
+      this.state.rssStale = r.stale;
+      loadingEl.classList.add('hidden');
+      this.renderFeed();
+      if (r.stale) showToast('Сеть недоступна — показываю сохранённые новости');
+      else if (forceRefresh && r.failCount && r.okCount) showToast('Обновлено. Не ответили источники: ' + r.failCount);
+      else if (forceRefresh) showToast('Лента обновлена');
+    } catch(e){
+      console.error('RSS load failed', e);
+      loadingEl.classList.add('hidden');
+      if (hasPosts || Store.data.posts.length){
+        if (!hasPosts) this.renderFeed();
+        showToast('Не удалось загрузить новости — показываю твои обсуждения');
+      } else {
+        var offline = (typeof navigator.onLine === 'boolean') && !navigator.onLine;
+        $('rssErrorText').innerHTML = (offline ? 'Нет подключения к интернету.' : 'Не удалось загрузить новости.')
+          + '<br>Проверь соединение и попробуй снова.<small>Свои обсуждения можно создавать и без интернета (кнопка «+»).</small>';
+        errorEl.classList.remove('hidden');
+        this.renderFeed();
+      }
+    } finally {
+      this.state.rssLoading = false;
+      refreshBtn.classList.remove('spin');
+      this.updateOfflineBanner();
+    }
+  },
+
+  reloadRSS: function(){ this.loadRSS(true); },
+
+  // ---------- NAV ----------
+  setActiveNav: function(name){
+    document.querySelectorAll('.navBtn[data-nav]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-nav') === name); });
+  },
+  hideOverlays: function(){
+    ['postView', 'createView', 'profileView', 'searchView'].forEach(function(id){ $(id).classList.remove('show'); });
+  },
+  showFeed: function(){
+    var wasFeed = this.state.view === 'feed';
+    this.hideOverlays();
+    this.state.view = 'feed';
+    this.state.currentPostId = null;
+    this.setActiveNav('feed');
+    if (wasFeed){ this.state.currentCategory = 'all'; this.renderCategories(); this.renderFeed(); }
+    else this.renderFeed(true);
+    this.startAutoScroll();
+    this.updateOfflineBanner();
+  },
+
+  // ---------- CATEGORIES ----------
+  renderCategories: function(){
+    var cur = this.state.currentCategory;
+    $('categories').innerHTML = CATEGORIES.map(function(c){
+      return '<button type="button" class="catTab ' + (c.id === cur ? 'active' : '') + '" data-cat="' + c.id + '">' + c.emo + ' ' + c.name + '</button>';
+    }).join('');
+  },
+  setCategory: function(cat){
+    this.state.currentCategory = cat;
+    this.renderCategories();
+    this.renderFeed();
+    this.restartAutoScroll();
+  },
+
+  // ---------- FEED ----------
+  getAllPosts: function(){
+    var cat = this.state.currentCategory || 'all';
+    var rss = this.state.rssPosts.filter(function(p){ return cat === 'all' || (p.cats ? p.cats.indexOf(cat) !== -1 : p.category === cat); });
+    var mine = Store.data.posts.filter(function(p){ return cat === 'all' || p.category === cat; })
+      .sort(function(a, b){ return b.createdAt - a.createdAt; });
+    return mine.concat(rss);
+  },
+
+  findPost: function(id){
+    var p = this.state.rssPosts.filter(function(x){ return x.id === id; })[0];
+    if (p) return { post: p, isRSS: true };
+    p = Store.data.posts.filter(function(x){ return x.id === id; })[0];
+    return p ? { post: p, isRSS: false } : null;
+  },
+
+  // Лайки/комментарии: у своих постов — в самом посте, у новостей — в Store.data.rssMeta
+  getMeta: function(post, isRSS, create){
+    if (!isRSS) return post;
+    var m = Store.data.rssMeta[post.id];
+    if (!m && create){ m = Store.data.rssMeta[post.id] = { likedBy: [], comments: [], title: post.title, sourceName: post.sourceName }; }
+    return m || { likedBy: [], comments: [] };
+  },
+  likeCount: function(post, isRSS){
+    var m = this.getMeta(post, isRSS);
+    var base = isRSS ? (20 + hashStr(post.title) % 200) : (post.likes || 0);
+    return base + m.likedBy.length;
+  },
+
+  renderFeed: function(keepScroll){
+    var feed = $('feed');
+    var prevTop = feed.scrollTop;
+    var posts = this.getAllPosts();
+    if (posts.length === 0){
+      if (this.state.rssLoading && !this.state.rssLoaded){ feed.innerHTML = ''; return; }
+      feed.innerHTML = '<div class="feedCard" style="cursor:default;justify-content:center;align-items:center;text-align:center;color:var(--text-dim);padding:40px">'
+        + '<div style="font-size:64px;opacity:.4;margin-bottom:12px">📭</div>'
+        + '<div style="font-size:15px;font-weight:700;margin-bottom:8px">Пока пусто</div>'
+        + '<div style="font-size:13px">Создай первое обсуждение в этой категории (кнопка «+»)</div></div>';
+      return;
+    }
+    var self = this;
+    feed.innerHTML = posts.map(function(p){ return self.renderFeedCard(p); }).join('');
+    this.state.programmaticScroll = true;
+    feed.scrollTop = keepScroll ? prevTop : 0;
+    setTimeout(function(){ self.state.programmaticScroll = false; }, 50);
+  },
+
+  renderFeedCard: function(p){
+    var isRSS = !!p.sourceName;
+    var cat = CATEGORIES.filter(function(c){ return c.id === p.category; })[0] || CATEGORIES[0];
+    var author = isRSS ? null : (p.author || {});
+    var authorName = isRSS ? p.sourceName : author.name;
+    var authorAvatar = isRSS ? p.sourceEmoji : author.avatar;
+    var authorColor = isRSS ? p.sourceColor : author.color;
+    var bg = isRSS ? grad(authorColor) : safeBg(p.bg);
+    var emo = isRSS ? (p.sourceEmoji || '📰') : (p.emoji || '💬');
+    var img = safeImg(p.image);
+    var meta = this.getMeta(p, isRSS);
+    var fallback = '<div class="feedCardBg" style="background:' + bg + '"></div><div class="feedCardPattern"></div><div class="feedCardEmoji">' + escapeHtml(emo) + '</div>';
+    var visual = img
+      ? '<img class="feedCardImg fbImg" src="' + escapeHtml(img) + '" alt="" loading="lazy"><div class="imgFallback" style="display:none">' + fallback + '</div>'
+      : fallback;
+    return '<div class="feedCard" data-post="' + escapeHtml(p.id) + '">' + visual
+      + '<div class="feedCardGrad"></div>'
+      + '<div class="feedCardContent">'
+      +   '<div class="feedCat"><span class="ico">' + cat.emo + '</span>' + cat.name + '</div>'
+      +   '<div class="feedTitle">' + escapeHtml(p.title) + '</div>'
+      +   '<div class="feedExcerpt">' + escapeHtml(p.excerpt || p.body || '') + '</div>'
+      +   '<div class="feedMeta">'
+      +     '<div class="feedMetaItem"><div class="feedAvatar" style="background:' + grad(authorColor, true) + '">' + escapeHtml(authorAvatar) + '</div>'
+      +       '<span>' + escapeHtml(authorName) + (isRSS ? ' ✓' : '') + ' · ' + escapeHtml(timeAgo(p.publishedAt || p.createdAt)) + '</span></div>'
+      +     '<div class="feedMetaItem"><span class="ico">💬</span>' + meta.comments.length + '</div>'
+      +     '<div class="feedMetaItem"><span class="ico">❤</span>' + this.likeCount(p, isRSS) + '</div>'
+      +   '</div>'
+      + '</div></div>';
+  },
+
+  // ---------- AUTO SCROLL ----------
+  startAutoScroll: function(){
+    var self = this;
+    this.stopAutoScroll();
+    if (!this.state.autoScroll) return;
+    this.state.autoScrollTimer = setInterval(function(){
+      if (self.state.view !== 'feed' || document.hidden) return;
+      if (Date.now() < self.state.pausedUntil) return;
+      var feed = $('feed');
+      var cards = feed.querySelectorAll('.feedCard[data-post]');
+      if (cards.length < 2) return;
+      var cardH = cards[0].offsetHeight || feed.clientHeight;
+      if (!cardH) return;
+      var current = Math.round(feed.scrollTop / cardH);
+      var next = (current + 1) % cards.length;
+      if (typeof feed.scrollTo === 'function'){
+        try { feed.scrollTo({ top: next * cardH, behavior: 'smooth' }); return; } catch(e){}
+      }
+      feed.scrollTop = next * cardH;
+    }, AUTO_SCROLL_MS);
+  },
+  stopAutoScroll: function(){ if (this.state.autoScrollTimer){ clearInterval(this.state.autoScrollTimer); this.state.autoScrollTimer = null; } },
+  restartAutoScroll: function(){ this.state.pausedUntil = 0; this.startAutoScroll(); },
+  updateAutoScrollBtn: function(){
+    var btn = $('autoScrollBtn');
+    btn.classList.toggle('active', this.state.autoScroll);
+    btn.textContent = this.state.autoScroll ? '⏸' : '▶';
+    btn.title = this.state.autoScroll ? 'Авто-листание: вкл (нажми, чтобы выключить)' : 'Авто-листание: выкл (нажми, чтобы включить)';
+  },
+  toggleAutoScroll: function(){
+    this.state.autoScroll = !this.state.autoScroll;
+    Store.data.settings.autoScroll = this.state.autoScroll;
+    Store.save();
+    this.updateAutoScrollBtn();
+    if (this.state.autoScroll){ this.restartAutoScroll(); showToast('Авто-листание включено'); }
+    else { this.stopAutoScroll(); showToast('Авто-листание выключено'); }
+  },
+
+  // ---------- SEARCH / TRENDS ----------
+  showSearch: function(){
+    this.hideOverlays();
+    this.state.view = 'search';
+    this.stopAutoScroll();
+    $('searchView').classList.add('show');
+    this.setActiveNav('search');
+    $('searchInput').value = '';
+    $('searchClear').classList.remove('show');
+    this.state.searchQuery = '';
+    this.renderSearchInitial();
+  },
+  closeSearch: function(){
+    $('searchView').classList.remove('show');
+    this.state.view = 'feed';
+    this.setActiveNav('feed');
+    this.startAutoScroll();
+  },
+  handleSearchInput: function(){
+    var q = $('searchInput').value.trim();
+    this.state.searchQuery = q;
+    $('searchClear').classList.toggle('show', q.length > 0);
+    if (!q){ this.renderSearchInitial(); return; }
+    this.renderSearchResults(q);
+  },
+  computeTrends: function(){
+    var counts = {}, display = {};
+    var texts = this.state.rssPosts.map(function(p){ return p.title || ''; })
+      .concat(Store.data.posts.map(function(p){ return p.title || ''; }));
+    texts.forEach(function(title){
+      var used = {};
+      title.replace(/[^0-9A-Za-zА-Яа-яЁё\s-]/g, ' ').split(/\s+/).forEach(function(w){
+        w = w.replace(/^-+|-+$/g, '');
+        var key = w.toLowerCase();
+        if (w.length < 4 || STOPWORDS[key] || /^\d+$/.test(w) || used[key]) return;
+        used[key] = 1;
+        counts[key] = (counts[key] || 0) + 1;
+        if (!display[key] || /^[A-ZА-ЯЁ]/.test(w)) display[key] = w;
+      });
+    });
+    return Object.keys(counts)
+      .sort(function(a, b){ return counts[b] - counts[a] || a.localeCompare(b); })
+      .slice(0, 12)
+      .map(function(k){ return { tag: display[k], count: counts[k] }; });
+  },
+  renderSearchInitial: function(){
+    var trends = this.computeTrends();
+    var topicHtml = trends.map(function(t, i){
+      return '<div class="trendTopic" data-trend="' + escapeHtml(t.tag) + '"><div class="num">' + (i + 1) + '</div>'
+        + '<div class="info"><div class="t">#' + escapeHtml(t.tag) + '</div><div class="s">' + t.count + ' ' + plural(t.count, 'упоминание', 'упоминания', 'упоминаний') + '</div></div>'
+        + '<div class="arrow">›</div></div>';
+    }).join('') || '<div class="searchEmpty"><div class="emo">📊</div>' + (this.state.rssLoading ? 'Новости ещё загружаются...' : 'Трендов пока нет') + '</div>';
+    var chipHtml = CATEGORIES.filter(function(c){ return c.id !== 'all'; }).map(function(c){
+      return '<div class="trendChip" data-searchcat="' + c.id + '">' + c.emo + ' ' + c.name + '</div>';
+    }).join('');
+    $('searchBody').innerHTML = '<div class="searchSectionTitle">Быстрый переход</div><div class="trendChips">' + chipHtml + '</div>'
+      + '<div class="searchSectionTitle">Тренды</div><div class="trendTopics">' + topicHtml + '</div>';
+  },
+  renderSearchResults: function(q){
+    var lower = q.toLowerCase();
+    var has = function(s){ return String(s || '').toLowerCase().indexOf(lower) !== -1; };
+    var userResults = Store.data.posts.filter(function(p){ return has(p.title) || has(p.body); }).slice(0, 20);
+    var rssResults = this.state.rssPosts.filter(function(p){ return has(p.title) || has(p.excerpt) || has(p.sourceName); }).slice(0, 30);
+    var all = userResults.concat(rssResults);
+    if (!all.length){
+      $('searchBody').innerHTML = '<div class="searchEmpty"><div class="emo">🔍</div>Ничего не найдено по запросу<br>«' + escapeHtml(q) + '»</div>';
+      return;
+    }
+    var self = this;
+    var items = all.map(function(p){
+      var isRSS = !!p.sourceName;
+      var cat = CATEGORIES.filter(function(c){ return c.id === p.category; })[0] || CATEGORIES[0];
+      var bg = isRSS ? grad(p.sourceColor) : safeBg(p.bg);
+      var emo = escapeHtml(isRSS ? (p.sourceEmoji || '📰') : (p.emoji || '💬'));
+      var img = safeImg(p.image);
+      var meta = isRSS ? p.sourceName : ('@' + ((p.author && p.author.username) || 'user') + ' · ' + p.comments.length + ' комм.');
+      var thumb = img ? '<img class="fbImg" src="' + escapeHtml(img) + '" alt="" loading="lazy"><span class="imgFallback" style="display:none">' + emo + '</span>' : emo;
+      return '<div class="searchResultItem" data-post="' + escapeHtml(p.id) + '">'
+        + '<div class="searchResultThumb" style="background:' + bg + '">' + thumb + '</div>'
+        + '<div class="searchResultInfo"><div class="cat">' + cat.emo + ' ' + cat.name + '</div>'
+        + '<div class="title">' + escapeHtml(p.title) + '</div><div class="meta">' + escapeHtml(meta) + ' · ' + escapeHtml(timeAgo(p.publishedAt || p.createdAt)) + '</div></div></div>';
+    }).join('');
+    $('searchBody').innerHTML = '<div class="searchSectionTitle">Результаты · ' + all.length + '</div><div class="searchResults">' + items + '</div>';
+  },
+
+  // ---------- POST VIEW ----------
+  openPost: function(id){
+    var found = this.findPost(id);
+    if (!found){ showToast('Публикация не найдена'); return; }
+    this.state.currentPostId = id;
+    this.state.prevView = this.state.view === 'post' ? (this.state.prevView || 'feed') : this.state.view;
+    this.state.view = 'post';
+    this.stopAutoScroll();
+    $('postView').classList.add('show');
+    $('postHeaderTitle').textContent = found.isRSS ? found.post.sourceName : 'Обсуждение';
+    var cInput = $('commentInput');
+    cInput.value = '';
+    $('commentSendBtn').disabled = true;
+    this.renderPost(found.post, found.isRSS);
+    $('postBody').scrollTop = 0;
+  },
+
+  closePost: function(){
+    $('postView').classList.remove('show');
+    this.state.currentPostId = null;
+    var back = this.state.prevView || 'feed';
+    this.state.prevView = null;
+    if (back === 'search' && $('searchView').classList.contains('show')){ this.state.view = 'search'; if (this.state.searchQuery) this.renderSearchResults(this.state.searchQuery); return; }
+    if (back === 'profile' && $('profileView').classList.contains('show')){ this.state.view = 'profile'; this.renderProfile(); return; }
+    this.state.view = 'feed';
+    this.setActiveNav('feed');
+    this.renderFeed(true);   // сохраняем позицию в ленте
+    this.startAutoScroll();
+  },
+
+  rerenderCurrentPost: function(){
+    var found = this.findPost(this.state.currentPostId);
+    if (!found) return;
+    var body = $('postBody'), top = body.scrollTop;
+    this.renderPost(found.post, found.isRSS);
+    body.scrollTop = top;
+  },
+
+  renderPost: function(post, isRSS){
+    var user = Store.getCurrentUser();
+    var uidCur = user ? user.id : null;
+    var cat = CATEGORIES.filter(function(c){ return c.id === post.category; })[0] || CATEGORIES[0];
+    var author = isRSS ? null : (post.author || {});
+    var authorName = isRSS ? post.sourceName : author.name;
+    var authorAvatar = isRSS ? post.sourceEmoji : author.avatar;
+    var authorColor = isRSS ? post.sourceColor : author.color;
+    var heroBg = isRSS ? grad(authorColor) : safeBg(post.bg);
+    var heroEmo = escapeHtml(isRSS ? (post.sourceEmoji || '📰') : (post.emoji || '💬'));
+    var heroImg = safeImg(post.image);
+    var fallback = '<div class="feedCardBg" style="background:' + heroBg + '"></div><div class="feedCardEmoji">' + heroEmo + '</div>';
+    var heroHtml = heroImg
+      ? '<img class="postHeroImg fbImg" src="' + escapeHtml(heroImg) + '" alt=""><div class="imgFallback" style="display:none">' + fallback + '</div>'
+      : fallback;
+
+    var meta = this.getMeta(post, isRSS);
+    var comments = meta.comments;
+    var self = this;
+    var commentsHtml = comments.length === 0
+      ? '<div class="emptyComments"><div class="emo">💭</div>' + (isRSS ? 'Это новость из RSS. Обсуждение пока пустое — начни первым!' : 'Пока нет комментариев. Будь первым!') + '</div>'
+      : comments.map(function(c){ return self.renderComment(c); }).join('');
+    var isLiked = !!uidCur && meta.likedBy.indexOf(uidCur) !== -1;
+    var isOwn = !isRSS && author.id === uidCur;
+    var link = isRSS ? safeLink(post.url) : '';
+
+    $('postBody').innerHTML =
+      '<div class="postHero">' + heroHtml + '<div class="feedCardGrad"></div></div>'
+      + '<div class="postContent">'
+      +   '<div class="postCat">' + cat.emo + ' ' + cat.name + '</div>'
+      +   '<h1 class="postTitle">' + escapeHtml(post.title) + '</h1>'
+      +   '<div class="postAuthor"><div class="postAuthorAvatar" style="background:' + grad(authorColor, true) + '">' + escapeHtml(authorAvatar) + '</div>'
+      +     '<div class="postAuthorInfo"><div class="postAuthorName">' + escapeHtml(authorName) + (isRSS ? '<span class="verified">✓</span>' : '') + '</div>'
+      +     '<div class="postAuthorDate">' + escapeHtml(timeAgo(post.publishedAt || post.createdAt)) + (isRSS ? '' : ' · @' + escapeHtml(author.username)) + '</div></div></div>'
+      +   '<div class="postText">' + escapeHtml(post.body || post.excerpt || '') + '</div>'
+      +   (link ? '<a class="srcLink" data-ext="1" href="' + escapeHtml(link) + '" target="_blank" rel="noopener">Читать в источнике →</a>' : '')
+      +   '<div class="postActions">'
+      +     '<button type="button" class="postActionBtn ' + (isLiked ? 'liked' : '') + '" data-action="like"><span class="ico">❤</span>' + this.likeCount(post, isRSS) + '</button>'
+      +     '<button type="button" class="postActionBtn" data-action="focusComment"><span class="ico">💬</span>' + comments.length + '</button>'
+      +     (isOwn ? '<button type="button" class="postActionBtn danger" data-action="deletePost">🗑 Удалить</button>' : '')
+      +   '</div>'
+      +   '<div class="commentsHeader"><h3>Обсуждение</h3><span class="count">' + comments.length + ' ' + plural(comments.length, 'комментарий', 'комментария', 'комментариев') + '</span></div>'
+      +   '<div id="commentsList">' + commentsHtml + '</div>'
+      + '</div>';
+  },
+
+  // === ВОССТАНОВЛЕННЫЙ ХВОСТ: renderComment и всё, что на него опиралось ===
+  renderComment: function(c){
+    var user = Store.getCurrentUser();
+    var me = user ? user.id : null;
+    var a = c.author || { name: 'Аноним', avatar: '👤', color: ['#555566', '#333344'] };
+    var liked = !!me && c.likedBy.indexOf(me) !== -1;
+    return '<div class="commentCard">'
+      + '<div class="commentHead">'
+      +   '<div class="commentAvatar" style="background:' + grad(a.color, true) + '">' + escapeHtml(a.avatar) + '</div>'
+      +   '<div class="commentMeta"><div class="commentAuthor">' + escapeHtml(a.name) + '</div>'
+      +   '<div class="commentTime">' + escapeHtml(timeAgo(c.createdAt)) + '</div></div>'
+      + '</div>'
+      + '<div class="commentText">' + escapeHtml(c.text) + '</div>'
+      + '<div class="commentActions">'
+      +   '<span class="' + (liked ? 'liked' : '') + '" data-action="likeComment" data-id="' + escapeHtml(c.id) + '">❤ ' + (c.likedBy.length || '') + ' Нравится</span>'
+      +   (a.id && a.id === me ? '<span data-action="deleteComment" data-id="' + escapeHtml(c.id) + '">Удалить</span>' : '')
+      + '</div></div>';
+  },
+
+  toggleLike: function(id){
+    var found = this.findPost(id), user = Store.getCurrentUser();
+    if (!found || !user) return;
+    var meta = this.getMeta(found.post, found.isRSS, true);
+    var i = meta.likedBy.indexOf(user.id);
+    if (i === -1) meta.likedBy.push(user.id); else meta.likedBy.splice(i, 1);
+    Store.save();
+    this.rerenderCurrentPost();
+  },
+
+  addComment: function(){
+    var input = $('commentInput');
+    var text = input.value.trim();
+    var user = Store.getCurrentUser();
+    var found = this.findPost(this.state.currentPostId);
+    if (!text || !user || !found) return;
+    if (text.length > 500) text = text.slice(0, 500);
+    var meta = this.getMeta(found.post, found.isRSS, true);
+    var c = { id: uid(), author: authorSnapshot(user), text: text, createdAt: Date.now(), likedBy: [] };
+    meta.comments.push(c);
+    if (!Store.save()){ meta.comments.pop(); return; }
+    input.value = '';
+    $('commentSendBtn').disabled = true;
+    this.renderPost(found.post, found.isRSS);
+    var body = $('postBody');
+    body.scrollTop = body.scrollHeight;
+    showToast('Комментарий опубликован 💬');
+  },
+
+  findComment: function(cid){
+    var found = this.findPost(this.state.currentPostId);
+    if (!found) return null;
+    var meta = this.getMeta(found.post, found.isRSS);
+    for (var i = 0; i < meta.comments.length; i++) if (meta.comments[i].id === cid) return { meta: meta, index: i, comment: meta.comments[i] };
+    return null;
+  },
+  toggleCommentLike: function(cid){
+    var fc = this.findComment(cid), user = Store.getCurrentUser();
+    if (!fc || !user) return;
+    var lb = fc.comment.likedBy, i = lb.indexOf(user.id);
+    if (i === -1) lb.push(user.id); else lb.splice(i, 1);
+    Store.save();
+    this.rerenderCurrentPost();
+  },
+  deleteComment: function(cid){
+    var fc = this.findComment(cid), user = Store.getCurrentUser();
+    if (!fc || !user || !fc.comment.author || fc.comment.author.id !== user.id) return;
+    if (!confirm('Удалить комментарий?')) return;
+    fc.meta.comments.splice(fc.index, 1);
+    Store.save();
+    this.rerenderCurrentPost();
+  },
+  deletePost: function(id){
+    var user = Store.getCurrentUser();
+    var idx = -1;
+    Store.data.posts.forEach(function(p, i){ if (p.id === id && p.author && user && p.author.id === user.id) idx = i; });
+    if (idx === -1) return;
+    if (!confirm('Удалить это обсуждение вместе с комментариями?')) return;
+    Store.data.posts.splice(idx, 1);
+    Store.save();
+    showToast('Обсуждение удалено');
+    this.closePost();
+  },
+
+  // ---------- CREATE ----------
+  setupCreate: function(){
+    var self = this;
+    var catPicker = $('catPicker');
+    catPicker.innerHTML = CATEGORIES.filter(function(c){ return c.id !== 'all'; }).map(function(c){
+      return '<div class="catPick" data-pickcat="' + c.id + '"><span class="emo">' + c.emo + '</span><span class="name">' + c.name + '</span></div>';
+    }).join('');
+    catPicker.addEventListener('click', function(e){
+      var b = e.target.closest('[data-pickcat]');
+      if (!b) return;
+      self.state.create.category = b.getAttribute('data-pickcat');
+      self.syncCreateForm();
+    });
+    var imagePicker = $('imagePicker');
+    imagePicker.innerHTML = COVERS.map(function(c, i){
+      return '<div class="imageChoice" data-cover="' + i + '" style="background:' + c.bg + '">' + c.emoji + '</div>';
+    }).join('');
+    imagePicker.addEventListener('click', function(e){
+      var b = e.target.closest('[data-cover]');
+      if (!b) return;
+      self.state.create.cover = parseInt(b.getAttribute('data-cover'), 10) || 0;
+      self.state.create.image = null;
+      self.syncCreateForm();
+    });
+    $('imageUploadBtn').addEventListener('click', function(){ $('fileInput').click(); });
+    $('fileInput').addEventListener('change', function(e){
+      var file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      if (!/^image\//.test(file.type)){ showToast('Это не картинка'); return; }
+      self.resizeImage(file, 900, 0.78).then(function(dataUrl){
+        self.state.create.image = dataUrl;
+        self.syncCreateForm();
+      }).catch(function(){ showToast('Не удалось открыть фото'); });
+    });
+    var title = $('createTitle');
+    title.addEventListener('input', function(){ self.syncCreateForm(); });
+    $('createSubmit').addEventListener('click', function(){ self.submitCreate(); });
+  },
+
+  // Уменьшаем фото перед сохранением, иначе localStorage (~5 МБ) быстро переполнится
+  resizeImage: function(file, maxSide, quality){
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = function(){
+        var img = new Image();
+        img.onerror = reject;
+        img.onload = function(){
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(w * scale));
+          canvas.height = Math.max(1, Math.round(h * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          try { resolve(canvas.toDataURL('image/jpeg', quality)); } catch(e){ reject(e); }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  },
+
+  syncCreateForm: function(){
+    var st = this.state.create;
+    document.querySelectorAll('[data-pickcat]').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-pickcat') === st.category); });
+    document.querySelectorAll('[data-cover]').forEach(function(b){ b.classList.toggle('active', !st.image && parseInt(b.getAttribute('data-cover'), 10) === st.cover); });
+    var prev = $('uploadedPreview');
+    if (st.image){ prev.src = st.image; prev.style.display = 'block'; } else { prev.removeAttribute('src'); prev.style.display = 'none'; }
+    $('createSubmit').disabled = $('createTitle').value.trim().length < 3;
+  },
+
+  showCreate: function(){
+    this.hideOverlays();
+    this.state.view = 'create';
+    this.stopAutoScroll();
+    var cur = this.state.currentCategory;
+    this.state.create = { category: (cur && cur !== 'all') ? cur : 'politics', cover: 0, image: null };
+    $('createTitle').value = '';
+    $('createBodyText').value = '';
+    this.syncCreateForm();
+    $('createView').classList.add('show');
+    this.setActiveNav('create');
+  },
+  closeCreate: function(){
+    $('createView').classList.remove('show');
+    this.state.view = 'feed';
+    this.setActiveNav('feed');
+    this.startAutoScroll();
+  },
+  submitCreate: function(){
+    var user = Store.getCurrentUser();
+    if (!user) return;
+    var title = $('createTitle').value.trim();
+    var body = $('createBodyText').value.trim();
+    if (title.length < 3){ showToast('Заголовок минимум 3 символа'); return; }
+    var st = this.state.create, cover = COVERS[st.cover] || COVERS[0];
+    var post = {
+      id: uid(), title: title.slice(0, 100), body: body.slice(0, 2000), excerpt: body.slice(0, 180),
+      category: st.category, bg: cover.bg, emoji: cover.emoji, image: st.image || null,
+      author: authorSnapshot(user), createdAt: Date.now(), likes: 0, likedBy: [], comments: [],
+    };
+    Store.data.posts.unshift(post);
+    if (!Store.save()){
+      Store.data.posts.shift();
+      if (st.image) showToast('Фото слишком большое для памяти. Попробуй без фото.');
+      return;
+    }
+    $('createView').classList.remove('show');
+    this.state.view = 'feed';
+    this.setActiveNav('feed');
+    this.state.currentCategory = 'all';
+    this.renderCategories();
+    this.renderFeed();
+    this.startAutoScroll();
+    showToast('Обсуждение опубликовано 🎉');
+  },
+
+  // ---------- PROFILE ----------
+  showProfile: function(){
+    this.hideOverlays();
+    this.state.view = 'profile';
+    this.stopAutoScroll();
+    this.renderProfile();
+    $('profileView').classList.add('show');
+    this.setActiveNav('profile');
+  },
+  closeProfile: function(){
+    $('profileView').classList.remove('show');
+    this.state.view = 'feed';
+    this.setActiveNav('feed');
+    this.startAutoScroll();
+  },
+  renderProfile: function(){
+    var user = Store.getCurrentUser();
+    if (!user) return;
+    var myPosts = Store.data.posts.filter(function(p){ return p.author && p.author.id === user.id; });
+    var myComments = 0, likesGot = 0;
+    var countC = function(list){ list.forEach(function(c){ if (c.author && c.author.id === user.id) myComments++; }); };
+    Store.data.posts.forEach(function(p){ countC(p.comments); });
+    Object.keys(Store.data.rssMeta).forEach(function(k){ countC(Store.data.rssMeta[k].comments); });
+    myPosts.forEach(function(p){ likesGot += p.likedBy.filter(function(id){ return id !== user.id; }).length; });
+    var cats = {}; CATEGORIES.forEach(function(c){ cats[c.id] = c; });
+    var postsHtml = myPosts.length ? myPosts.map(function(p){
+      var c = cats[p.category] || CATEGORIES[0];
+      return '<div class="profilePostItem" data-post="' + escapeHtml(p.id) + '"><div class="cat">' + c.emo + ' ' + c.name + '</div>'
+        + '<div class="title">' + escapeHtml(p.title) + '</div>'
+        + '<div class="meta"><span>💬 ' + p.comments.length + '</span><span>❤ ' + ((p.likes || 0) + p.likedBy.length) + '</span><span>' + escapeHtml(timeAgo(p.createdAt)) + '</span></div></div>';
+    }).join('') : '<div class="profileEmpty">Ты ещё ничего не публиковал(а). Нажми «+», чтобы начать обсуждение.</div>';
+    $('profileBody').innerHTML =
+      '<div class="profileHero"></div>'
+      + '<div class="profileInfo">'
+      +   '<div class="profileAvatarBig" style="background:' + grad(user.color, true) + '">' + escapeHtml(user.avatar) + '</div>'
+      +   '<div class="profileName">' + escapeHtml(user.name) + '</div>'
+      +   '<div class="profileUsername">@' + escapeHtml(user.username) + ' · с нами с ' + new Date(user.createdAt || Date.now()).toLocaleDateString('ru-RU') + '</div>'
+      +   '<div class="profileStats">'
+      +     '<div class="profileStat"><div class="num">' + myPosts.length + '</div><div class="lbl">' + plural(myPosts.length, 'пост', 'поста', 'постов') + '</div></div>'
+      +     '<div class="profileStat"><div class="num">' + myComments + '</div><div class="lbl">комм.</div></div>'
+      +     '<div class="profileStat"><div class="num">' + likesGot + '</div><div class="lbl">лайков</div></div>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="profilePosts"><h3>Мои обсуждения</h3>' + postsHtml + '</div>'
+      + '<button type="button" class="profileSmallBtn" data-action="clearCache">⟳ Очистить кэш и обновить новости</button>'
+      + '<div class="profileLogout" data-action="logout">Выйти из аккаунта</div>'
+      + '<div class="profileHint">Forum ' + APP_VERSION + '. Аккаунты, посты и комментарии хранятся только на этом устройстве.'
+      + (this.state.rssTs ? ' Новости обновлены в ' + hhmm(this.state.rssTs) + '.' : '') + '</div>';
+  },
+
+  // Кнопка «Назад» Android: true — обработали сами, false — можно закрывать приложение
+  handleBack: function(){
+    if (this.state.view === 'auth') return false;
+    if (this.state.view === 'post'){ this.closePost(); return true; }
+    if (this.state.view === 'search'){ this.closeSearch(); return true; }
+    if (this.state.view === 'create'){ this.closeCreate(); return true; }
+    if (this.state.view === 'profile'){ this.closeProfile(); return true; }
+    if (this.state.currentCategory !== 'all'){ this.setCategory('all'); return true; }
+    return false;
+  },
+};
+
+window.App = App;   // для нативной кнопки «Назад» и отладки (в оригинале App был недоступен снаружи IIFE, а onclick="App..." падал)
+
+function start(){
+  try { App.init(); }
+  catch(e){
+    console.error(e);
+    document.body.innerHTML = '<div style="padding:30px;color:#fff;font-family:sans-serif">Ошибка запуска: ' + escapeHtml(e && e.message) + '</div>';
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#08080d">
+<title>Forum — Обсуждай мир</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{height:100%;overflow:hidden;background:#08080d;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","SF Pro Display",sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:inherit;padding:0;font-weight:600}
+  input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+
+  :root{
+    --bg:#08080d;
+    --surface:#12121a;
+    --surface2:#1a1a26;
+    --border:rgba(255,255,255,.08);
+    --text:#ffffff;
+    --text-dim:rgba(255,255,255,.55);
+    --text-mute:rgba(255,255,255,.35);
+    --accent:#ff5a3a;
+    --accent2:#8b5cf6;
+    --gradient:linear-gradient(135deg,#ff5a3a 0%,#8b5cf6 100%);
+    --gradient-cool:linear-gradient(135deg,#5a8aff 0%,#8b5cf6 100%);
+  }
+
+  /* ==================== AUTH ==================== */
+  #authScreen{position:fixed;inset:0;background:radial-gradient(circle at 50% 0%,#1a0a2a,#08080d 60%);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;overflow-y:auto}
+  #authScreen.hidden{display:none}
+  .authLogo{font-size:56px;font-weight:900;letter-spacing:-3px;background:linear-gradient(135deg,#ff5a3a 0%,#ffd76a 40%,#8b5cf6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1;margin-bottom:8px;text-align:center}
+  .authSub{color:var(--text-dim);font-size:13px;letter-spacing:3px;text-transform:uppercase;font-weight:700;margin-bottom:40px}
+  .authCard{width:100%;max-width:380px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:24px;padding:24px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .authTabs{display:flex;gap:4px;background:rgba(255,255,255,.04);border-radius:12px;padding:4px;margin-bottom:20px}
+  .authTab{flex:1;padding:10px;border-radius:9px;font-size:13px;font-weight:700;color:var(--text-dim);transition:all .2s}
+  .authTab.active{background:var(--gradient);color:#fff;box-shadow:0 4px 16px rgba(255,90,58,.4)}
+  .authField{margin-bottom:14px}
+  .authField label{display:block;font-size:11px;color:var(--text-dim);margin-bottom:6px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+  .authField input{width:100%;padding:14px 16px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);border-radius:12px;color:#fff;font-size:15px;font-weight:600;transition:border-color .2s,background .2s}
+  .authField input:focus{outline:none;border-color:var(--accent);background:rgba(255,90,58,.08)}
+  .authField input::placeholder{color:rgba(255,255,255,.25);font-weight:500}
+  .authBtn{width:100%;padding:16px;background:var(--gradient);color:#fff;font-size:15px;font-weight:800;letter-spacing:.5px;border-radius:14px;box-shadow:0 8px 24px rgba(255,90,58,.4);transition:transform .15s;margin-top:8px}
+  .authBtn:active{transform:scale(.97)}
+  .authBtn:disabled{opacity:.5;box-shadow:none}
+  .authError{color:#ff5a5a;font-size:12px;font-weight:600;margin-top:10px;text-align:center;min-height:16px}
+
+  .avatarPicker{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+  .avatarOpt{aspect-ratio:1;border-radius:50%;border:2px solid transparent;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;transition:all .15s;position:relative}
+  .avatarOpt.active{border-color:var(--accent);transform:scale(1.08);box-shadow:0 0 0 3px rgba(255,90,58,.2)}
+
+  /* ==================== APP ==================== */
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+  #app.hidden{display:none}
+
+  #header{position:absolute;top:0;left:0;right:0;z-index:50;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,rgba(8,8,13,.95) 0%,rgba(8,8,13,0) 100%);pointer-events:none}
+  #header > *{pointer-events:auto}
+  #headerLogo{font-size:22px;font-weight:900;letter-spacing:-1px;background:linear-gradient(135deg,#ff5a3a 0%,#ffd76a 60%,#8b5cf6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #headerSpacer{flex:1}
+  #headerAvatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;border:2px solid rgba(255,255,255,.15);transition:transform .15s}
+  #headerAvatar:active{transform:scale(.9)}
+  #autoScrollBtn{width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:all .2s}
+  #autoScrollBtn.active{background:var(--gradient);border-color:transparent;box-shadow:0 0 20px rgba(255,90,58,.6)}
+
+  #categories{position:absolute;top:calc(env(safe-area-inset-top,0px) + 60px);left:0;right:0;z-index:40;display:flex;gap:8px;padding:6px 16px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+  #categories::-webkit-scrollbar{display:none}
+  .catTab{padding:8px 16px;border-radius:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);font-size:12px;font-weight:700;color:#fff;white-space:nowrap;cursor:pointer;transition:all .2s;flex-shrink:0}
+  .catTab.active{background:var(--gradient);border-color:transparent;box-shadow:0 4px 16px rgba(255,90,58,.5)}
+
+  #feed{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #feed::-webkit-scrollbar{display:none}
+  .feedCard{position:relative;width:100%;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end}
+  .feedCardBg{position:absolute;inset:0;z-index:0}
+  .feedCardPattern{position:absolute;inset:0;z-index:1;opacity:.15;mix-blend-mode:overlay}
+  .feedCardEmoji{position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);font-size:180px;z-index:2;opacity:.9;filter:drop-shadow(0 20px 60px rgba(0,0,0,.6));animation:float 6s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translate(-50%,-55%) scale(1)}50%{transform:translate(-50%,-58%) scale(1.03)}}
+  .feedCardImg{position:absolute;inset:0;z-index:2;object-fit:cover;width:100%;height:100%}
+  .feedCardGrad{position:absolute;inset:0;z-index:3;background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 40%,rgba(0,0,0,.85) 85%,rgba(0,0,0,.95) 100%)}
+  .feedCardContent{position:relative;z-index:10;padding:0 20px calc(env(safe-area-inset-bottom,0px) + 90px);display:flex;flex-direction:column;gap:10px}
+  .feedCat{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.15);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#fff;width:fit-content;border:1px solid rgba(255,255,255,.2)}
+  .feedCat .ico{font-size:11px}
+  .feedTitle{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.5px;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.5);max-width:90%}
+  .feedExcerpt{font-size:14px;line-height:1.5;color:rgba(255,255,255,.75);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 10px rgba(0,0,0,.5);max-width:90%}
+  .feedMeta{display:flex;align-items:center;gap:14px;margin-top:4px;font-size:12px;color:rgba(255,255,255,.65);font-weight:600}
+  .feedMetaItem{display:flex;align-items:center;gap:5px}
+  .feedMetaItem .ico{font-size:13px}
+  .feedAvatar{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:10px;border:1px solid rgba(255,255,255,.25)}
+
+  /* ==================== BOTTOM NAV ==================== */
+  #bottomNav{position:absolute;bottom:0;left:0;right:0;z-index:100;padding:10px 20px calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(0deg,rgba(8,8,13,.98) 0%,rgba(8,8,13,.85) 70%,rgba(8,8,13,0) 100%);display:flex;justify-content:space-around;align-items:center}
+  .navBtn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 20px;border-radius:14px;transition:all .2s;color:var(--text-mute);cursor:pointer}
+  .navBtn.active{color:var(--accent)}
+  .navBtn .ico{font-size:22px;line-height:1;transition:transform .2s}
+  .navBtn.active .ico{transform:scale(1.1)}
+  .navBtn .lbl{font-size:9px;font-weight:800;letter-spacing:.3px;text-transform:uppercase}
+  .navBtn.create .ico{width:44px;height:44px;border-radius:50%;background:var(--gradient);display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;box-shadow:0 6px 20px rgba(255,90,58,.5)}
+  .navBtn.create .lbl{display:none}
+
+  /* ==================== SEARCH / TRENDS ==================== */
+  #searchView{position:absolute;inset:0;background:var(--bg);z-index:80;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1)}
+  #searchView.show{transform:translateX(0)}
+  #searchHeader{padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg);z-index:10;display:flex;flex-direction:column;gap:12px}
+  #searchHeaderTop{display:flex;align-items:center;gap:12px}
+  #searchHeaderTop .backBtn{flex-shrink:0}
+  #searchHeaderTop h2{font-size:18px;font-weight:800;flex:1}
+  #searchInputWrap{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:0 14px;transition:border-color .2s}
+  #searchInputWrap:focus-within{border-color:var(--accent)}
+  #searchInputWrap .ico{font-size:16px;opacity:.6}
+  #searchInput{flex:1;padding:14px 0;background:none;border:none;color:#fff;font-size:15px;font-weight:600}
+  #searchInput:focus{outline:none}
+  #searchInput::placeholder{color:rgba(255,255,255,.3);font-weight:500}
+  #searchClear{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.1);display:none;align-items:center;justify-content:center;font-size:12px;cursor:pointer}
+  #searchClear.show{display:flex}
+  #searchBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:16px 20px 20px}
+  #searchBody::-webkit-scrollbar{display:none}
+  .searchSectionTitle{font-size:11px;letter-spacing:2px;color:var(--accent);font-weight:800;text-transform:uppercase;margin:20px 0 12px;display:flex;align-items:center;gap:8px}
+  .searchSectionTitle:first-child{margin-top:0}
+  .searchSectionTitle::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,90,58,.4),transparent)}
+  .trendChips{display:flex;flex-wrap:wrap;gap:8px}
+  .trendChip{padding:10px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s}
+  .trendChip:active{transform:scale(.95);background:rgba(255,90,58,.12);border-color:var(--accent)}
+  .trendChip .hash{color:var(--accent);margin-right:4px}
+  .trendTopics{display:flex;flex-direction:column;gap:8px}
+  .trendTopic{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;cursor:pointer;transition:all .2s}
+  .trendTopic:active{background:var(--surface2);transform:scale(.99)}
+  .trendTopic .num{font-size:20px;font-weight:900;color:var(--accent);min-width:28px;opacity:.7}
+  .trendTopic .info{flex:1;min-width:0}
+  .trendTopic .info .t{font-size:14px;font-weight:800;line-height:1.3}
+  .trendTopic .info .s{font-size:11px;color:var(--text-dim);margin-top:2px;font-weight:600}
+  .trendTopic .arrow{color:var(--text-mute);font-size:18px}
+  .searchResults{display:flex;flex-direction:column;gap:10px}
+  .searchResultItem{display:flex;gap:12px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:16px;cursor:pointer;transition:all .2s}
+  .searchResultItem:active{background:var(--surface2)}
+  .searchResultThumb{width:64px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;overflow:hidden}
+  .searchResultThumb img{width:100%;height:100%;object-fit:cover}
+  .searchResultInfo{flex:1;min-width:0}
+  .searchResultInfo .cat{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:.3px;text-transform:uppercase;margin-bottom:3px}
+  .searchResultInfo .title{font-size:13.5px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}
+  .searchResultInfo .meta{font-size:11px;color:var(--text-dim);font-weight:600}
+  .searchEmpty{text-align:center;padding:60px 20px;color:var(--text-dim);font-size:13px}
+  .searchEmpty .emo{font-size:48px;opacity:.4;margin-bottom:12px}
+
+  /* ==================== POST VIEW ==================== */
+  #postView{position:absolute;inset:0;background:var(--bg);z-index:80;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1)}
+  #postView.show{transform:translateX(0)}
+  #postHeader{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg);z-index:10}
+  .backBtn{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0}
+  .backBtn:active{background:rgba(255,255,255,.15)}
+  #postHeaderTitle{font-size:15px;font-weight:800;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #postBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #postBody::-webkit-scrollbar{display:none}
+  .postHero{position:relative;width:100%;height:240px;overflow:hidden;background:var(--surface)}
+  .postHero .feedCardBg, .postHero .feedCardPattern{position:absolute;inset:0}
+  .postHero .feedCardEmoji{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:100px;display:flex;align-items:center;justify-content:center}
+  .postHero .feedCardGrad{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--bg) 100%)}
+  .postHeroImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .postContent{padding:20px 20px 24px;position:relative;margin-top:-40px;z-index:2}
+  .postCat{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#fff;background:var(--gradient);margin-bottom:12px}
+  .postTitle{font-size:24px;font-weight:800;line-height:1.2;letter-spacing:-.5px;margin-bottom:14px}
+  .postAuthor{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .postAuthorAvatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .postAuthorInfo{flex:1;min-width:0}
+  .postAuthorName{font-size:14px;font-weight:800;display:flex;align-items:center;gap:5px}
+  .postAuthorName .verified{color:#5a9aff;font-size:12px}
+  .postAuthorDate{font-size:11px;color:var(--text-dim);margin-top:2px}
+  .postText{font-size:15px;line-height:1.65;color:rgba(255,255,255,.85);margin-bottom:20px;white-space:pre-wrap}
+  .postActions{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:20px}
+  .postActionBtn{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:20px;background:rgba(255,255,255,.05);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;color:var(--text-dim)}
+  .postActionBtn:active{transform:scale(.95);background:rgba(255,255,255,.1)}
+  .postActionBtn.liked{color:var(--accent);background:rgba(255,90,58,.12)}
+  .postActionBtn .ico{font-size:16px}
+
+  .commentsHeader{padding:8px 0 14px;display:flex;align-items:center;justify-content:space-between}
+  .commentsHeader h3{font-size:16px;font-weight:800}
+  .commentsHeader .count{font-size:13px;color:var(--text-dim);font-weight:700}
+  #commentsList{display:flex;flex-direction:column;gap:12px}
+  .commentCard{background:var(--surface);border-radius:16px;padding:14px;border:1px solid var(--border)}
+  .commentHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .commentAvatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+  .commentMeta{flex:1;min-width:0}
+  .commentAuthor{font-size:13px;font-weight:800}
+  .commentTime{font-size:11px;color:var(--text-dim);margin-top:1px}
+  .commentText{font-size:14px;line-height:1.5;color:rgba(255,255,255,.9);white-space:pre-wrap}
+  .commentActions{display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--text-dim);font-weight:700}
+  .commentActions span{cursor:pointer;transition:color .15s}
+  .commentActions span:active{color:var(--accent)}
+  .emptyComments{padding:40px 20px;text-align:center;color:var(--text-dim);font-size:13px}
+  .emptyComments .emo{font-size:36px;margin-bottom:8px;opacity:.5}
+
+  #commentInputBar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;gap:8px;align-items:center;z-index:20}
+  #commentInput{flex:1;padding:12px 16px;background:var(--surface2);border:1.5px solid var(--border);border-radius:24px;color:#fff;font-size:14px;font-weight:500;transition:border-color .2s}
+  #commentInput:focus{outline:none;border-color:var(--accent)}
+  #commentSendBtn{width:44px;height:44px;border-radius:50%;background:var(--gradient);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0;transition:transform .15s,opacity .2s}
+  #commentSendBtn:active{transform:scale(.9)}
+  #commentSendBtn:disabled{opacity:.4;cursor:default}
+
+  /* ==================== CREATE ==================== */
+  #createView{position:absolute;inset:0;background:var(--bg);z-index:80;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1)}
+  #createView.show{transform:translateX(0)}
+  #createHeader{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg);z-index:10}
+  #createHeader h2{font-size:18px;font-weight:800;flex:1}
+  #createSubmit{padding:8px 18px;background:var(--gradient);color:#fff;border-radius:20px;font-size:13px;font-weight:800;transition:transform .15s,opacity .2s}
+  #createSubmit:active{transform:scale(.95)}
+  #createSubmit:disabled{opacity:.4}
+  #createBody{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch}
+  .formGroup{display:flex;flex-direction:column;gap:8px}
+  .formGroup label{font-size:11px;color:var(--text-dim);font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+  .formGroup input, .formGroup textarea, .formGroup select{width:100%;padding:14px 16px;background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;color:#fff;font-size:15px;font-weight:600;transition:border-color .2s}
+  .formGroup textarea{min-height:120px;resize:vertical;font-weight:500;line-height:1.5;font-family:inherit}
+  .formGroup input:focus, .formGroup textarea:focus, .formGroup select:focus{outline:none;border-color:var(--accent)}
+  .formGroup input::placeholder, .formGroup textarea::placeholder{color:rgba(255,255,255,.3);font-weight:500}
+
+  .catPicker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .catPick{aspect-ratio:1.3;border-radius:14px;border:1.5px solid var(--border);background:var(--surface2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;transition:all .2s}
+  .catPick:active{transform:scale(.95)}
+  .catPick.active{border-color:var(--accent);background:rgba(255,90,58,.12)}
+  .catPick .emo{font-size:22px}
+  .catPick .name{font-size:10px;font-weight:700;color:var(--text-dim);text-align:center}
+  .catPick.active .name{color:var(--accent)}
+
+  .imagePicker{display:flex;gap:8px;flex-wrap:wrap}
+  .imageChoice{width:60px;height:60px;border-radius:12px;border:2px solid transparent;cursor:pointer;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;transition:all .15s}
+  .imageChoice.active{border-color:var(--accent);transform:scale(1.05);box-shadow:0 0 0 3px rgba(255,90,58,.2)}
+  .imageUpload{width:100%;padding:20px;border:2px dashed rgba(255,255,255,.15);border-radius:14px;text-align:center;cursor:pointer;transition:all .2s;font-size:13px;color:var(--text-dim);font-weight:600}
+  .imageUpload:active{border-color:var(--accent);background:rgba(255,90,58,.05)}
+  .imageUpload .ico{font-size:28px;display:block;margin-bottom:6px}
+  #uploadedPreview{width:100%;max-height:200px;border-radius:14px;object-fit:cover;display:none;margin-top:8px}
+
+  /* ==================== PROFILE ==================== */
+  #profileView{position:absolute;inset:0;background:var(--bg);z-index:80;display:flex;flex-direction:column;overflow:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.34,1.2,.64,1)}
+  #profileView.show{transform:translateX(0)}
+  #profileHeader{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--border);background:var(--bg);z-index:10}
+  #profileHeader h2{font-size:18px;font-weight:800;flex:1}
+  #profileBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #profileBody::-webkit-scrollbar{display:none}
+  .profileHero{height:140px;background:var(--gradient);position:relative;overflow:hidden}
+  .profileHero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 50%,rgba(255,255,255,.2),transparent 60%)}
+  .profileInfo{padding:0 20px;position:relative;margin-top:-40px}
+  .profileAvatarBig{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;border:4px solid var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .profileName{margin-top:12px;font-size:22px;font-weight:900;letter-spacing:-.5px}
+  .profileUsername{font-size:13px;color:var(--text-dim);margin-top:2px;font-weight:600}
+  .profileStats{display:flex;gap:20px;margin-top:16px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+  .profileStat{text-align:center}
+  .profileStat .num{font-size:18px;font-weight:900}
+  .profileStat .lbl{font-size:10px;color:var(--text-dim);font-weight:700;letter-spacing:.3px;text-transform:uppercase;margin-top:2px}
+  .profilePosts{padding:20px}
+  .profilePosts h3{font-size:15px;font-weight:800;margin-bottom:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;font-size:11px}
+  .profilePostItem{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all .15s}
+  .profilePostItem:active{background:var(--surface2)}
+  .profilePostItem .cat{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+  .profilePostItem .title{font-size:14px;font-weight:700;line-height:1.35;margin-bottom:6px}
+  .profilePostItem .meta{font-size:11px;color:var(--text-dim);font-weight:600;display:flex;gap:12px}
+  .profileLogout{margin:20px;padding:14px;background:rgba(255,90,90,.1);color:#ff5a5a;border:1px solid rgba(255,90,90,.3);border-radius:14px;font-weight:800;text-align:center;cursor:pointer;transition:all .2s}
+  .profileLogout:active{background:rgba(255,90,90,.2)}
+
+  /* ==================== RSS ==================== */
+  .rssLoading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;background:var(--bg);gap:16px;padding:40px;text-align:center}
+  .rssLoading.hidden{display:none}
+  .rssSpinner{width:44px;height:44px;border:4px solid rgba(255,255,255,.1);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .rssLoading .txt{color:var(--text-dim);font-size:13px;font-weight:600}
+  .rssError{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:30;background:var(--bg);gap:16px;padding:40px;text-align:center}
+  .rssError.hidden{display:none}
+  .rssError .emo{font-size:48px;opacity:.5}
+  .rssError .txt{color:var(--text-dim);font-size:13px;font-weight:600;max-width:280px;line-height:1.5}
+  .rssError button{padding:12px 28px;background:var(--gradient);border-radius:14px;font-weight:800;font-size:14px}
+
+  /* ==================== TOAST ==================== */
+  #toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 80px);left:50%;transform:translateX(-50%) translateY(-20px);background:rgba(20,20,30,.96);border:1px solid rgba(255,255,255,.15);padding:12px 20px;border-radius:20px;font-weight:700;font-size:13px;z-index:300;opacity:0;transition:all .3s;pointer-events:none;max-width:88vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--text-dim);font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ==================== AUTH ==================== -->
+<div id="authScreen">
+  <div class="authLogo">Forum</div>
+  <div class="authSub">Обсуждай мир</div>
+  <div class="authCard">
+    <div class="authTabs">
+      <button class="authTab active" data-authTab="register">Регистрация</button>
+      <button class="authTab" data-authTab="login">Вход</button>
+    </div>
+    <div id="registerForm">
+      <div class="authField"><label>Имя</label><input type="text" id="regName" placeholder="Как тебя зовут?" maxlength="30"></div>
+      <div class="authField"><label>Никнейм</label><input type="text" id="regUsername" placeholder="@username" maxlength="20"></div>
+      <div class="authField"><label>Пароль</label><input type="password" id="regPassword" placeholder="Минимум 4 символа" maxlength="40"></div>
+      <div class="authField"><label>Аватар</label><div class="avatarPicker" id="avatarPicker"></div></div>
+      <button class="authBtn" id="registerBtn">Создать аккаунт</button>
+      <div class="authError" id="regError"></div>
+    </div>
+    <div id="loginForm" style="display:none">
+      <div class="authField"><label>Никнейм</label><input type="text" id="loginUsername" placeholder="@username" maxlength="20"></div>
+      <div class="authField"><label>Пароль</label><input type="password" id="loginPassword" placeholder="Твой пароль" maxlength="40"></div>
+      <button class="authBtn" id="loginBtn">Войти</button>
+      <div class="authError" id="loginError"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div id="app" class="hidden">
+  <div id="header">
+    <div id="headerLogo">Forum</div>
+    <div id="headerSpacer"></div>
+    <button id="autoScrollBtn" class="active" title="Авто-листание">▶️</button>
+    <div id="headerAvatar" onclick="App.showProfile()"></div>
+  </div>
+  <div id="categories"></div>
+  <div id="feed">
+    <div class="rssLoading" id="rssLoading">
+      <div class="rssSpinner"></div>
+      <div class="txt">Загружаю новости...</div>
+    </div>
+    <div class="rssError hidden" id="rssError">
+      <div class="emo">📡</div>
+      <div class="txt">Не удалось загрузить новости.<br>Проверь соединение и попробуй снова.</div>
+      <button onclick="App.reloadRSS()">Обновить</button>
+    </div>
+  </div>
+  <div id="bottomNav">
+    <button class="navBtn active" data-nav="feed" onclick="App.showFeed()"><span class="ico">🏠</span><span class="lbl">Лента</span></button>
+    <button class="navBtn" data-nav="search" onclick="App.showSearch()"><span class="ico">🔍</span><span class="lbl">Поиск</span></button>
+    <button class="navBtn create" data-nav="create" onclick="App.showCreate()"><span class="ico">+</span></button>
+    <button class="navBtn" data-nav="profile" onclick="App.showProfile()"><span class="ico">👤</span><span class="lbl">Профиль</span></button>
+  </div>
+</div>
+
+<!-- ==================== SEARCH / TRENDS ==================== -->
+<div id="searchView">
+  <div id="searchHeader">
+    <div id="searchHeaderTop">
+      <button class="backBtn" onclick="App.closeSearch()">←</button>
+      <h2>Поиск и тренды</h2>
+    </div>
+    <div id="searchInputWrap">
+      <span class="ico">🔍</span>
+      <input type="text" id="searchInput" placeholder="Найти обсуждение или тему..." maxlength="80">
+      <div id="searchClear">✕</div>
+    </div>
+  </div>
+  <div id="searchBody"></div>
+</div>
+
+<!-- ==================== POST VIEW ==================== -->
+<div id="postView">
+  <div id="postHeader">
+    <button class="backBtn" onclick="App.closePost()">←</button>
+    <div id="postHeaderTitle">Обсуждение</div>
+  </div>
+  <div id="postBody"></div>
+  <div id="commentInputBar">
+    <input type="text" id="commentInput" placeholder="Напиши комментарий..." maxlength="500">
+    <button id="commentSendBtn">➤</button>
+  </div>
+</div>
+
+<!-- ==================== CREATE ==================== -->
+<div id="createView">
+  <div id="createHeader">
+    <button class="backBtn" onclick="App.closeCreate()">←</button>
+    <h2>Новое обсуждение</h2>
+    <button id="createSubmit" disabled>Опубликовать</button>
+  </div>
+  <div id="createBody">
+    <div class="formGroup"><label>Категория</label><div class="catPicker" id="catPicker"></div></div>
+    <div class="formGroup"><label>Заголовок</label><input type="text" id="createTitle" placeholder="О чём обсуждение?" maxlength="100"></div>
+    <div class="formGroup"><label>Описание</label><textarea id="createBodyText" placeholder="Расскажи подробнее..." maxlength="2000"></textarea></div>
+    <div class="formGroup">
+      <label>Обложка</label>
+      <div class="imagePicker" id="imagePicker"></div>
+      <div class="imageUpload" id="imageUploadBtn"><span class="ico">📷</span>Загрузить своё фото</div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none">
+      <img id="uploadedPreview">
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PROFILE ==================== -->
+<div id="profileView">
+  <div id="profileHeader">
+    <button class="backBtn" onclick="App.closeProfile()">←</button>
+    <h2>Профиль</h2>
+  </div>
+  <div id="profileBody"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+// ============================================================
+// CONFIG
+// ============================================================
+const STORAGE_KEY = 'forum_app_v1';
+const RSS_CACHE_KEY = 'forum_rss_cache_v2';
+const RSS_CACHE_TTL = 10 * 60 * 1000; // 10 минут
+
+const AVATARS = ['🦊','🐱','🐶','🦁','🐯','🐻','🐼','🦉','🐸','🐵','🦄','🐙'];
+const AVATAR_COLORS = [
+  ['#ff5a3a','#8b5cf6'], ['#5a8aff','#8b5cf6'], ['#ff5a8a','#ffb84f'],
+  ['#4fdcb8','#5a8aff'], ['#ffd76a','#ff8c5c'], ['#a86bff','#5a8aff'],
+  ['#ff5a3a','#ffb84f'], ['#4fdcb8','#7fffdc'], ['#ff9b4f','#ff5a8a'],
+  ['#5a8aff','#4fdcb8'], ['#ff5a3a','#ffd76a'], ['#8b5cf6','#ff5a8a'],
+];
+
+const CATEGORIES = [
+  { id:'all',        name:'Все',           emo:'🌍' },
+  { id:'politics',   name:'Политика',      emo:'🏛' },
+  { id:'showbiz',    name:'Шоу-бизнес',    emo:'🎬' },
+  { id:'auto',       name:'Авто',          emo:'🚗' },
+  { id:'tech',       name:'Инновации',     emo:'💡' },
+  { id:'events',     name:'События',       emo:'🎉' },
+];
+
+// ============================================================
+// RSS SOURCES (проверенные, актуальные фиды)
+// ============================================================
+const RSS_SOURCES = {
+  politics: [
+    { name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', emoji: '🌍', color: ['#5a8aff','#8b5cf6'] },
+    { name: 'The Guardian World', url: 'https://www.theguardian.com/world/rss', emoji: '📰', color: ['#4fdcb8','#5a8aff'] },
+    { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', emoji: '📡', color: ['#ffb84f','#ff5a3a'] },
+  ],
+  showbiz: [
+    { name: 'Variety', url: 'https://variety.com/feed/', emoji: '🎬', color: ['#ff5a8a','#8b5cf6'] },
+    { name: 'Hollywood Reporter', url: 'https://www.hollywoodreporter.com/feed/', emoji: '🎥', color: ['#ffd76a','#ff5a3a'] },
+  ],
+  auto: [
+    { name: 'Electrek', url: 'https://electrek.co/feed/', emoji: '⚡', color: ['#5a8aff','#4fdcb8'] },
+    { name: 'Motor1', url: 'https://www.motor1.com/rss/news/all/', emoji: '🏎', color: ['#ff5a3a','#ffd76a'] },
+  ],
+  tech: [
+    { name: 'TechCrunch', url: 'https://techcrunch.com/feed/', emoji: '💻', color: ['#4fdcb8','#8b5cf6'] },
+    { name: 'The Verge', url: 'https://www.theverge.com/rss/index.xml', emoji: '🔬', color: ['#5a8aff','#4fdcb8'] },
+    { name: 'Wired', url: 'https://www.wired.com/feed/rss', emoji: '🤖', color: ['#4fdcb8','#5a8aff'] },
+  ],
+  events: [
+    { name: 'BBC World', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', emoji: '🌍', color: ['#ffb84f','#ff5a3a'] },
+    { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', emoji: '📰', color: ['#ff5a8a','#5a8aff'] },
+  ],
+};
+
+// ============================================================
+// НАДЕЖНЫЕ CORS-ПРОКСИ (с автоматическим fallback)
+// ============================================================
+const CORS_PROXIES = [
+  { name: 'cors.dev', build: (url) => 'https://proxy.cors.dev/' + url },
+  { name: 'corsproxy.io', build: (url) => 'https://corsproxy.io/?url=' + encodeURIComponent(url) },
+  { name: 'codetabs.com', build: (url) => 'https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(url) },
+  { name: 'allorigins.win', build: (url) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url) },
+];
+
+// ============================================================
+// HELPERS
+// ============================================================
+function uid(){ return 'id_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now().toString(36); }
+function timeAgo(ts){
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return 'только что';
+  if (s < 3600) return Math.floor(s/60) + ' мин назад';
+  if (s < 86400) return Math.floor(s/3600) + ' ч назад';
+  if (s < 604800) return Math.floor(s/86400) + ' дн назад';
+  return new Date(ts).toLocaleDateString('ru');
+}
+function hashStr(str){
+  let h = 0;
+  for (let i = 0; i < str.length; i++){ h = ((h << 5) - h) + str.charCodeAt(i); h |= 0; }
+  return Math.abs(h);
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+function stripHtml(html){
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return tmp.textContent || tmp.innerText || '';
+}
+function plural(n, one, few, many){
+  const mod10 = n % 10, mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+  return many;
+}
+
+// ============================================================
+// RSS PARSER (С НАДЕЖНЫМ FALLBACK И КЭШЕМ)
+// ============================================================
+const RSSParser = {
+  cache: {},
+
+  loadCache(){
+    try {
+      const raw = localStorage.getItem(RSS_CACHE_KEY);
+      if (raw) this.cache = JSON.parse(raw);
+    } catch(e){}
+  },
+  saveCache(){
+    try { localStorage.setItem(RSS_CACHE_KEY, JSON.stringify(this.cache)); } catch(e){}
+  },
+
+  async fetchWithFallback(source){
+    for (let i = 0; i < CORS_PROXIES.length; i++){
+      const proxy = CORS_PROXIES[i];
+      const proxyUrl = proxy.build(source.url);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const res = await fetch(proxyUrl, { signal: controller.signal });
+        clearTimeout(timeout);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const xml = await res.text();
+        if (!xml || xml.length < 100) throw new Error('Empty response');
+        // Проверка, что это не HTML-страница ошибки
+        if (xml.trim().startsWith('<!DOCTYPE') || xml.trim().startsWith('<html')){
+          throw new Error('Received HTML instead of XML');
+        }
+        return this.parse(xml, source);
+      } catch(e){
+        clearTimeout(timeout);
+        console.warn(`RSS proxy ${proxy.name} failed for ${source.name}:`, e.message);
+        // Продолжаем к следующему прокси
+      }
+    }
+    throw new Error('All proxies failed for ' + source.name);
+  },
+
+  parse(xml, source){
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xml, 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('Invalid XML');
+    
+    let items = doc.querySelectorAll('channel > item');
+    if (items.length === 0) items = doc.querySelectorAll('feed > entry');
+    const results = [];
+    
+    items.forEach((item, i) => {
+      if (i >= 5) return; // По 5 новостей с каждого источника
+      
+      const title = item.querySelector('title')?.textContent?.trim() || '';
+      if (!title) return;
+      
+      const link = item.querySelector('link')?.textContent?.trim() ||
+                   item.querySelector('link')?.getAttribute('href') || '';
+      const description = item.querySelector('description')?.textContent ||
+                          item.querySelector('summary')?.textContent ||
+                          item.querySelector('content')?.textContent || '';
+      const pubDate = item.querySelector('pubDate')?.textContent ||
+                      item.querySelector('published')?.textContent ||
+                      item.querySelector('updated')?.textContent || '';
+      const guid = item.querySelector('guid')?.textContent || link || (source.name + '_' + i);
+      
+      let image = null;
+      const enclosure = item.querySelector('enclosure');
+      if (enclosure && enclosure.getAttribute('type')?.startsWith('image')){
+        image = enclosure.getAttribute('url');
+      }
+      if (!image){
+        const media = item.querySelector('content');
+        if (media && media.getAttribute('url')) image = media.getAttribute('url');
+      }
+      if (!image){
+        const thumb = item.querySelector('thumbnail');
+        if (thumb && thumb.getAttribute('url')) image = thumb.getAttribute('url');
+      }
+      if (!image && description){
+        const imgMatch = description.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (imgMatch) image = imgMatch[1];
+      }
+      
+      const excerpt = stripHtml(description).slice(0, 160).trim();
+      const ts = pubDate ? new Date(pubDate).getTime() : Date.now();
+      
+      results.push({
+        id: 'rss_' + hashStr(guid),
+        sourceName: source.name,
+        sourceEmoji: source.emoji,
+        sourceColor: source.color,
+        title,
+        excerpt: excerpt || 'Читайте подробнее в источнике',
+        body: stripHtml(description) || 'Полная версия доступна по ссылке.',
+        url: link,
+        image,
+        publishedAt: ts,
+        category: this.guessCategory(source),
+      });
+    });
+    return results;
+  },
+
+  guessCategory(source){
+    const n = source.name.toLowerCase();
+    if (n.includes('politics') || n.includes('guardian') || n.includes('al jazeera') || n.includes('bbc world')) return 'politics';
+    if (n.includes('variety') || n.includes('hollywood')) return 'showbiz';
+    if (n.includes('electrek') || n.includes('motor1')) return 'auto';
+    if (n.includes('techcrunch') || n.includes('verge') || n.includes('wired')) return 'tech';
+    return 'events';
+  },
+
+  async loadAll(forceRefresh = false){
+    this.loadCache();
+    const cached = this.cache['all'];
+    if (!forceRefresh && cached && (Date.now() - cached.ts) < RSS_CACHE_TTL){
+      return cached.posts;
+    }
+
+    const promises = [];
+    for (const cat of Object.keys(RSS_SOURCES)){
+      for (const source of RSS_SOURCES[cat]){
+        promises.push(
+          this.fetchWithFallback(source)
+            .then(items => items.map(it => ({ ...it, category: cat })))
+            .catch(e => { console.warn('RSS source failed:', source.name); return []; })
+        );
+      }
+    }
+    
+    const results = await Promise.all(promises);
+    const all = results.flat().sort((a, b) => b.publishedAt - a.publishedAt);
+    
+    if (all.length > 0){
+      this.cache['all'] = { ts: Date.now(), posts: all };
+      this.saveCache();
+    }
+    return all;
+  },
+};
+
+// ============================================================
+// STORAGE
+// ============================================================
+const Store = {
+  data: null,
+  load(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) { this.data = JSON.parse(raw); return; }
+    } catch(e){}
+    this.data = this.default();
+    this.save();
+  },
+  default(){
+    return { users: [], currentUserId: null, posts: [] };
+  },
+  save(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data)); } catch(e){}
+  },
+  getUser(id){ return this.data.users.find(u => u.id === id); },
+  getCurrentUser(){ return this.data.currentUserId ? this.getUser(this.data.currentUserId) : null; },
+};
+
+// ============================================================
+// APP
+// ============================================================
+const App = {
+  state: {
+    view: 'auth',
+    currentPostId: null,
+    currentCategory: 'all',
+    autoScroll: true,
+    autoScrollTimer: null,
+    autoScrollPaused: false,
+    rssPosts: [],
+    rssLoaded: false,
+    rssLoading: false,
+    searchQuery: '',
+  },
+
+  init(){
+    Store.load();
+    this.setupAuth();
+    this.setupUI();
+    this.setupNav();
+    const user = Store.getCurrentUser();
+    if (user){ this.enterApp(); } else { this.showAuth(); }
+  },
+
+  // === AUTH ===
+  setupAuth(){
+    const picker = document.getElementById('avatarPicker');
+    picker.innerHTML = AVATARS.map((a, i) =>
+      `<button class="avatarOpt ${i === 0 ? 'active' : ''}" data-avatar="${i}" style="background:radial-gradient(circle at 35% 30%, ${AVATAR_COLORS[i][0]}, ${AVATAR_COLORS[i][1]})">${a}</button>`
+    ).join('');
+    picker.addEventListener('click', e => {
+      const btn = e.target.closest('[data-avatar]');
+      if (!btn) return;
+      picker.querySelectorAll('.avatarOpt').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+
+    document.querySelectorAll('.authTab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.authTab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const mode = tab.dataset.authTab;
+        document.getElementById('registerForm').style.display = mode === 'register' ? 'block' : 'none';
+        document.getElementById('loginForm').style.display = mode === 'login' ? 'block' : 'none';
+      });
+    });
+
+    document.getElementById('registerBtn').addEventListener('click', () => this.register());
+    document.getElementById('loginBtn').addEventListener('click', () => this.login());
+    document.getElementById('regPassword').addEventListener('keypress', e => { if (e.key === 'Enter') this.register(); });
+    document.getElementById('loginPassword').addEventListener('keypress', e => { if (e.key === 'Enter') this.login(); });
+  },
+
+  register(){
+    const name = document.getElementById('regName').value.trim();
+    const username = document.getElementById('regUsername').value.trim().replace(/^@/, '');
+    const password = document.getElementById('regPassword').value;
+    const avatarIdx = parseInt(document.querySelector('.avatarOpt.active')?.dataset.avatar || '0');
+    const errorEl = document.getElementById('regError');
+    errorEl.textContent = '';
+    if (!name || name.length < 2){ errorEl.textContent = 'Имя должно быть не короче 2 символов'; return; }
+    if (!username || username.length < 3){ errorEl.textContent = 'Никнейм должен быть не короче 3 символов'; return; }
+    if (!/^[a-zA-Z0-9_]+$/.test(username)){ errorEl.textContent = 'Никнейм: только латиница, цифры и _'; return; }
+    if (!password || password.length < 4){ errorEl.textContent = 'Пароль минимум 4 символа'; return; }
+    if (Store.data.users.find(u => u.username.toLowerCase() === username.toLowerCase())){ errorEl.textContent = 'Никнейм уже занят'; return; }
+    const user = { id: uid(), name, username, password, avatar: AVATARS[avatarIdx], color: AVATAR_COLORS[avatarIdx], createdAt: Date.now() };
+    Store.data.users.push(user);
+    Store.data.currentUserId = user.id;
+    Store.save();
+    this.enterApp();
+    showToast(`Добро пожаловать, ${name}! 🎉`);
+  },
+
+  login(){
+    const username = document.getElementById('loginUsername').value.trim().replace(/^@/, '');
+    const password = document.getElementById('loginPassword').value;
+    const errorEl = document.getElementById('loginError');
+    errorEl.textContent = '';
+    if (!username || !password){ errorEl.textContent = 'Заполни все поля'; return; }
+    const user = Store.data.users.find(u => u.username.toLowerCase() === username.toLowerCase());
+    if (!user || user.password !== password){ errorEl.textContent = 'Неверный никнейм или пароль'; return; }
+    Store.data.currentUserId = user.id;
+    Store.save();
+    this.enterApp();
+    showToast(`С возвращением, ${user.name}! 👋`);
+  },
+
+  logout(){
+    if (!confirm('Выйти из аккаунта?')) return;
+    Store.data.currentUserId = null;
+    Store.save();
+    this.showAuth();
+  },
+
+  showAuth(){
+    document.getElementById('authScreen').classList.remove('hidden');
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('postView').classList.remove('show');
+    document.getElementById('createView').classList.remove('show');
+    document.getElementById('profileView').classList.remove('show');
+    document.getElementById('searchView').classList.remove('show');
+    document.getElementById('regError').textContent = '';
+    document.getElementById('loginError').textContent = '';
+  },
+
+  enterApp(){
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    this.updateHeaderAvatar();
+    this.renderCategories();
+    this.loadRSS();
+    this.startAutoScroll();
+  },
+
+  updateHeaderAvatar(){
+    const user = Store.getCurrentUser();
+    if (!user) return;
+    const el = document.getElementById('headerAvatar');
+    el.textContent = user.avatar;
+    el.style.background = `radial-gradient(circle at 35% 30%, ${user.color[0]}, ${user.color[1]})`;
+  },
+
+  // === RSS LOADING ===
+  async loadRSS(forceRefresh = false){
+    if (this.state.rssLoading) return;
+    this.state.rssLoading = true;
+    this.state.rssLoaded = false;
+    const loadingEl = document.getElementById('rssLoading');
+    const errorEl = document.getElementById('rssError');
+    loadingEl.classList.remove('hidden');
+    errorEl.classList.add('hidden');
+
+    try {
+      const posts = await RSSParser.loadAll(forceRefresh);
+      if (posts.length === 0) throw new Error('No posts');
+      this.state.rssPosts = posts;
+      this.state.rssLoaded = true;
+      this.state.rssLoading = false;
+      loadingEl.classList.add('hidden');
+      this.renderFeed();
+    } catch(e){
+      console.error('RSS load failed', e);
+      this.state.rssLoading = false;
+      loadingEl.classList.add('hidden');
+      errorEl.classList.remove('hidden');
+    }
+  },
+
+  reloadRSS(){
+    RSSParser.cache = {};
+    try { localStorage.removeItem(RSS_CACHE_KEY); } catch(e){}
+    this.loadRSS(true);
+  },
+
+  // === NAV ===
+  setupNav(){},
+  setActiveNav(name){
+    document.querySelectorAll('.navBtn[data-nav]').forEach(b => {
+      b.classList.toggle('active', b.dataset.nav === name);
+    });
+  },
+
+  showFeed(){
+    document.getElementById('postView').classList.remove('show');
+    document.getElementById('createView').classList.remove('show');
+    document.getElementById('profileView').classList.remove('show');
+    document.getElementById('searchView').classList.remove('show');
+    this.state.view = 'feed';
+    this.setActiveNav('feed');
+    this.state.currentCategory = 'all';
+    this.renderCategories();
+    this.renderFeed();
+    this.startAutoScroll();
+  },
+
+  // === CATEGORIES ===
+  renderCategories(){
+    const el = document.getElementById('categories');
+    el.innerHTML = CATEGORIES.map(c =>
+      `<button class="catTab ${c.id === this.state.currentCategory ? 'active' : ''}" data-cat="${c.id}">${c.emo} ${c.name}</button>`
+    ).join('');
+    el.querySelectorAll('[data-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.state.currentCategory = btn.dataset.cat;
+        this.renderCategories();
+        this.renderFeed();
+        this.restartAutoScroll();
+      });
+    });
+  },
+
+  // === FEED ===
+  getAllPosts(){
+    let posts = [];
+    if (this.state.currentCategory === 'all' || !this.state.currentCategory){
+      posts = this.state.rssPosts.slice();
+    } else {
+      posts = this.state.rssPosts.filter(p => p.category === this.state.currentCategory);
+    }
+    const userPosts = Store.data.posts.filter(p => {
+      if (this.state.currentCategory === 'all') return true;
+      return p.category === this.state.currentCategory;
+    });
+    return userPosts.concat(posts);
+  },
+
+  renderFeed(){
+    const feed = document.getElementById('feed');
+    const posts = this.getAllPosts();
+    if (posts.length === 0){
+      feed.innerHTML = `<div style="height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;text-align:center;color:var(--text-dim);gap:12px">
+        <div style="font-size:64px;opacity:.4">📭</div>
+        <div style="font-size:15px;font-weight:700">Пока пусто</div>
+        <div style="font-size:13px">Создай первое обсуждение в этой категории</div>
+      </div>`;
+      return;
+    }
+    feed.innerHTML = posts.map(p => this.renderFeedCard(p)).join('');
+    feed.querySelectorAll('[data-post]').forEach(el => {
+      el.addEventListener('click', () => this.openPost(el.dataset.post));
+    });
+    feed.scrollTop = 0;
+  },
+
+  renderFeedCard(p){
+    const isRSS = !!p.sourceName;
+    const cat = CATEGORIES.find(c => c.id === p.category) || CATEGORIES[0];
+    const hasImg = p.image;
+    const authorName = isRSS ? p.sourceName : p.author.name;
+    const authorAvatar = isRSS ? p.sourceEmoji : p.author.avatar;
+    const authorColor = isRSS ? p.sourceColor : p.author.color;
+    const authorVerified = isRSS ? true : p.author.verified;
+    const bg = isRSS ? `linear-gradient(135deg, ${authorColor[0]}, ${authorColor[1]})` : p.bg;
+    const emo = isRSS ? (p.sourceEmoji || '📰') : p.emoji;
+    const likes = isRSS ? (20 + hashStr(p.title) % 200) : (p.likes + (p.likedBy?.includes(Store.data.currentUserId) ? 1 : 0));
+
+    return `
+      <div class="feedCard" data-post="${p.id}">
+        ${hasImg
+          ? `<img class="feedCardImg" src="${escapeHtml(p.image)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><div class="feedCardBg" style="background:${bg};display:none"></div>`
+          : `<div class="feedCardBg" style="background:${bg}"></div>
+             <div class="feedCardPattern"></div>
+             <div class="feedCardEmoji">${emo}</div>`
+        }
+        <div class="feedCardGrad"></div>
+        <div class="feedCardContent">
+          <div class="feedCat"><span class="ico">${cat.emo}</span>${cat.name}</div>
+          <div class="feedTitle">${escapeHtml(p.title)}</div>
+          <div class="feedExcerpt">${escapeHtml(p.excerpt || '')}</div>
+          <div class="feedMeta">
+            <div class="feedMetaItem">
+              <div class="feedAvatar" style="background:radial-gradient(circle at 35% 30%,${authorColor[0]},${authorColor[1]})">${authorAvatar}</div>
+              <span>${escapeHtml(authorName)}${authorVerified ? ' ✓' : ''}</span>
+            </div>
+            <div class="feedMetaItem"><span class="ico">💬</span>${isRSS ? '—' : p.comments.length}</div>
+            <div class="feedMetaItem"><span class="ico">❤</span>${likes}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  // === AUTO SCROLL ===
+  startAutoScroll(){
+    this.stopAutoScroll();
+    if (!this.state.autoScroll) return;
+    this.state.autoScrollTimer = setInterval(() => {
+      if (this.state.autoScrollPaused) return;
+      if (this.state.view !== 'feed') return;
+      const feed = document.getElementById('feed');
+      const cards = feed.querySelectorAll('.feedCard');
+      if (cards.length < 2) return;
+      const cardH = cards[0].offsetHeight;
+      const current = Math.round(feed.scrollTop / cardH);
+      const next = (current + 1) % cards.length;
+      feed.scrollTo({ top: next * cardH, behavior: 'smooth' });
+    }, 5000);
+
+    const feed = document.getElementById('feed');
+    if (!feed.dataset.scrollBound){
+      feed.dataset.scrollBound = '1';
+      feed.addEventListener('scroll', () => {
+        this.state.autoScrollPaused = true;
+        clearTimeout(this._resumeTimer);
+        this._resumeTimer = setTimeout(() => { this.state.autoScrollPaused = false; }, 8000);
+      }, { passive: true });
+    }
+  },
+  stopAutoScroll(){ if (this.state.autoScrollTimer){ clearInterval(this.state.autoScrollTimer); this.state.autoScrollTimer = null; } },
+  restartAutoScroll(){ this.startAutoScroll(); },
+  toggleAutoScroll(){
+    this.state.autoScroll = !this.state.autoScroll;
+    const btn = document.getElementById('autoScrollBtn');
+    btn.classList.toggle('active', this.state.autoScroll);
+    btn.textContent = this.state.autoScroll ? '▶️' : '⏸';
+    if (this.state.autoScroll){ this.startAutoScroll(); showToast('Авто-листание вкл'); }
+    else { this.stopAutoScroll(); showToast('Авто-листание выкл'); }
+  },
+
+  // === SEARCH / TRENDS ===
+  showSearch(){
+    this.state.view = 'search';
+    this.stopAutoScroll();
+    document.getElementById('searchView').classList.add('show');
+    this.setActiveNav('search');
+    this.renderSearchInitial();
+    document.getElementById('searchInput').value = '';
+    document.getElementById('searchClear').classList.remove('show');
+    this.state.searchQuery = '';
+    const input = document.getElementById('searchInput');
+    input.oninput = () => this.handleSearchInput();
+    document.getElementById('searchClear').onclick = () => {
+      input.value = '';
+      document.getElementById('searchClear').classList.remove('show');
+      this.state.searchQuery = '';
+      this.renderSearchInitial();
+    };
+  },
+
+  closeSearch(){
+    document.getElementById('searchView').classList.remove('show');
+    this.state.view = 'feed';
+    this.setActiveNav('feed');
+    this.startAutoScroll();
+  },
+
+  handleSearchInput(){
+    const q = document.getElementById('searchInput').value.trim();
+    this.state.searchQuery = q;
+    const clearBtn = document.getElementById('searchClear');
+    clearBtn.classList.toggle('show', q.length > 0);
+    if (q.length === 0){ this.renderSearchInitial(); return; }
+    this.renderSearchResults(q);
+  },
+
+  renderSearchInitial(){
+    const body = document.getElementById('searchBody');
+    const allPosts = this.state.rssPosts.length ? this.state.rssPosts : [];
+    const trendTopics = [];
+    const seen = new Set();
+    allPosts.slice(0, 30).forEach(p => {
+      const words = (p.title || '').replace(/[^\wа-яА-ЯёЁ\s]/gi, ' ').split(/\s+/).filter(w => w.length > 4);
+      words.forEach(w => {
+        const key = w.toLowerCase();
+        if (!seen.has(key) && trendTopics.length < 12){
+          seen.add(key);
+          trendTopics.push({ tag: w, count: 1 + hashStr(w) % 50 });
+        }
+      });
+    });
+
+    const topicHtml = trendTopics.map((t, i) =>
+      `<div class="trendTopic" data-trend="${escapeHtml(t.tag)}">
+        <div class="num">${i+1}</div>
+        <div class="info"><div class="t">#${escapeHtml(t.tag)}</div><div class="s">${t.count} обсуждений</div></div>
+        <div class="arrow">›</div>
+      </div>`
+    ).join('') || `<div class="searchEmpty"><div class="emo">📊</div>Новости ещё загружаются...</div>`;
+
+    const chipHtml = CATEGORIES.filter(c => c.id !== 'all').map(c =>
+      `<div class="trendChip" data-searchcat="${c.id}">${c.emo} ${c.name}</div>`
+    ).join('');
+
+    body.innerHTML = `
+      <div class="searchSectionTitle">Быстрый поиск</div>
+      <div class="trendChips">${chipHtml}</div>
+      <div class="searchSectionTitle">Тренды</div>
+      <div class="trendTopics">${topicHtml}</div>
+    `;
+
+    body.querySelectorAll('[data-trend]').forEach(el => {
+      el.addEventListener('click', () => {
+        const tag = el.dataset.trend;
+        document.getElementById('searchInput').value = tag;
+        document.getElementById('searchClear').classList.add('show');
+        this.state.searchQuery = tag;
+        this.renderSearchResults(tag);
+      });
+    });
+    body.querySelectorAll('[data-searchcat]').forEach(el => {
+      el.addEventListener('click', () => {
+        const cat = el.dataset.searchcat;
+        this.closeSearch();
+        this.state.currentCategory = cat;
+        this.renderCategories();
+        this.renderFeed();
+        this.restartAutoScroll();
+      });
+    });
+  },
+
+  renderSearchResults(q){
+    const body = document.getElementById('searchBody');
+    const lower = q.toLowerCase();
+    const rssResults = this.state.rssPosts.filter(p =>
+      (p.title || '').toLowerCase().includes(lower) ||
+      (p.excerpt || '').toLowerCase().includes(lower) ||
+      (p.sourceName || '').toLowerCase().includes(lower)
+    ).slice(0, 20);
+    const userResults = Store.data.posts.filter(p =>
+      (p.title || '').toLowerCase().includes(lower) ||
+      (p.body || '').toLowerCase().includes(lower)
+    ).slice(0, 20);
+    const all = userResults.concat(rssResults);
+    if (all.length === 0){
+      body.innerHTML = `<div class="searchEmpty"><div class="emo">🔍</div>Ничего не найдено по запросу<br>«${escapeHtml(q)}»</div>`;
+      return;
+    }
+    const items = all.map(p => {
+      const isRSS = !!p.sourceName;
+      const cat = CATEGORIES.find(c => c.id === p.category) || CATEGORIES[0];
+      const thumbBg = isRSS ? `linear-gradient(135deg, ${p.sourceColor[0]}, ${p.sourceColor[1]})` : p.bg;
+      const thumbEmo = isRSS ? (p.sourceEmoji || '📰') : p.emoji;
+      const thumbImg = p.image;
+      const meta = isRSS ? p.sourceName : `@${p.author.username || 'user'} · ${p.comments.length} комм.`;
+      return `
+        <div class="searchResultItem" data-post="${p.id}">
+          <div class="searchResultThumb" style="background:${thumbBg}">
+            ${thumbImg ? `<img src="${escapeHtml(thumbImg)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='${thumbEmo}'">` : thumbEmo}
+          </div>
+          <div class="searchResultInfo">
+            <div class="cat">${cat.emo} ${cat.name}</div>
+            <div class="title">${escapeHtml(p.title)}</div>
+            <div class="meta">${escapeHtml(meta)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    body.innerHTML = `<div class="searchSectionTitle">Результаты · ${all.length}</div><div class="searchResults">${items}</div>`;
+    body.querySelectorAll('[data-post]').forEach(el => {
+      el.addEventListener('click', () => this.openPost(el.dataset.post));
+    });
+  },
+
+  // === POST VIEW ===
+  openPost(id){
+    let post = this.state.rssPosts.find(p => p.id === id);
+    let isRSS = !!post;
+    if (!post){
+      post = Store.data.posts.find(p => p.id === id);
+      isRSS = false;
+    }
+    if (!post) return;
+    this.state.currentPostId = id;
+    this.state.view = 'post';
+    this.stopAutoScroll();
+    document.getElementById('postView').classList.add('show');
+    document.getElementById('postHeaderTitle').textContent = 'Обсуждение';
+    this.renderPost(post, isRSS);
+  },
+
+  closePost(){
+    document.getElementById('postView').classList.remove('show');
+    this.state.view = 'feed';
+    this.state.currentPostId = null;
+    this.startAutoScroll();
+    this.renderFeed();
+  },
+
+  renderPost(post, isRSS){
+    const cat = CATEGORIES.find(c => c.id === post.category) || CATEGORIES[0];
+    const user = Store.getCurrentUser();
+    const authorName = isRSS ? post.sourceName : post.author.name;
+    const authorAvatar = isRSS ? post.sourceEmoji : post.author.avatar;
+    const authorColor = isRSS ? post.sourceColor : post.author.color;
+    const authorVerified = isRSS ? true : post.author.verified;
+    const heroBg = isRSS ? `linear-gradient(135deg, ${authorColor[0]}, ${authorColor[1]})` : post.bg;
+    const heroEmo = isRSS ? (post.sourceEmoji || '📰') : post.emoji;
+    const heroImg = post.image;
+
+    const heroHtml = heroImg
+      ? `<img class="postHeroImg" src="${escapeHtml(heroImg)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div class="feedCardBg" style="background:${heroBg};display:none;position:absolute;inset:0"><div class="feedCardEmoji" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:100px">${heroEmo}</div></div>`
+      : `<div class="feedCardBg" style="background:${heroBg}"></div>
+         <div class="feedCardEmoji" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:100px;display:flex;align-items:center;justify-content:center">${heroEmo}</div>`;
+
+    const comments = isRSS ? [] : (post.comments || []);
+    const commentsHtml = comments.length === 0
+      ? `<div class="emptyComments"><div class="emo">💭</div>${isRSS ? 'Это новость из RSS. Обсуждение пока пустое — начни первым!' : 'Пока нет комментариев. Будь первым!'}</div>`
+      : comments.map(c => this.renderComment(c)).join('');
+
+    const isLiked = !isRSS && post.likedBy?.includes(user.id);
+    const likeCount = isRSS ? (20 + hashStr(post.title) % 200) : (post.likes + (isLiked ? 1 : 0));
+
+    document.getElementById('postBody').innerHTML = `
+      <div class="postHero">${heroHtml}<div class="feedCardGrad"></div></div>
+      <div class="postContent">
+        <div class="postCat">${cat.emo} ${cat.name}</div>
+        <h1 class="postTitle">${escapeHtml(post.title)}</h1>
+        <div class="postAuthor">
+          <div class="postAuthorAvatar" style="background:radial-gradient(circle at 35% 30%,${authorColor[0]},${authorColor[1]})">${authorAvatar}</div>
+          <div class="postAuthorInfo">
+            <div class="postAuthorName">${escapeHtml(authorName)}${authorVerified ? '<span class="verified">✓</span>' : ''}</div>
+            <div class="postAuthorDate">${timeAgo(post.publishedAt || post.createdAt)}</div>
+          </div>
+        </div>
+        <div class="postText">${escapeHtml(post.body || post.excerpt || '')}</div>
+        ${isRSS && post.url ? `<a href="${escapeHtml(post.url)}" target="_blank" rel="noopener" style="display:inline-block;margin-bottom:20px;padding:10px 20px;background:var(--gradient);border-radius:12px;font-size:13px;font-weight:800;color:#fff;text-decoration:none">Читать в источнике →</a>` : ''}
+        <div class="postActions">
+          <button class="postActionBtn ${isLiked ? 'liked' : ''}" id="likeBtn"><span class="ico">❤</span>${likeCount}</button>
+          <button class="postActionBtn" onclick="document.getElementById('commentInput').focus()"><span class="ico">💬</span>${comments.length}</button>
+        </div>
+        <div class="commentsHeader"><h3>Обсуждение</h3><span class="count">${comments.length} ${plural(comments.length, 'комментарий', 'комментария', 'комментариев')}</span></div>
+        <div id="commentsList">${commentsHtml}</div>
+      </div>
+    `;
+
+    if (!isRSS && document.getElementById('likeBtn')){
+      document.getElementById('likeBtn').addEventListener('click', () => this.toggleLike(post.id));
+    }
+    const input = document.getElementById('commentInput');
+    const sendBtn = document.getElementById('commentSendBtn');
+    input.value = '';
+    input.oninput = () => { sendBtn.disabled = !input.value.trim(); };
+    sendBtn.disabled = true;
+    sendBtn.onclick = () => this.addComment();
+    input.onkeypress = e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); this.addComment(); } };
+    document.getElementById('postBody').scrollTop = 0;
+  },
+
+  renderComment(c){
+    return `
+      <div class="commentCard">
+        <div class="commentHead">
+          <div class="commentAvatar" style="background:radial-gradient(circle at 35% 30%,${c.author.color[0]},${c.author.color[1]})">${c.author.avatar}</div>
+          <div class="commentMeta">
+            <div class="commentAuthor">${escapeHtml(c.author.name)}</div>
+            <div class="commentTime">${timeAgo(c.createdAt)}</div>
+          </div>
+        </div>
+        <div class="commentText">${escapeHtml

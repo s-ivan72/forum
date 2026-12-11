@@ -1,0 +1,100 @@
+const puppeteer = require('puppeteer-core');
+(async () => {
+  const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true });
+  const errors = [];
+  page.on('pageerror', e => errors.push('PAGEERROR ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('CONSOLE ' + m.text()); });
+  page.on('dialog', d => d.accept());
+  const url = process.argv[2] || 'file://' + require('path').resolve(__dirname, '../docs/index.html');
+  await page.goto(url);
+  const shot = n => page.screenshot({ path: '/tmp/forum-shots/' + n + '.png' });
+  await shot('01-auth');
+  // tab switch check
+  await page.click('.authTab[data-auth-tab="login"]');
+  const loginVisible = await page.$eval('#loginForm', e => getComputedStyle(e).display);
+  await page.click('.authTab[data-auth-tab="register"]');
+  await page.type('#regName', 'Иван');
+  await page.type('#regUsername', 'ivan72');
+  await page.type('#regPassword', 'test1234');
+  await page.click('.avatarOpt[data-avatar="3"]');
+  await page.click('#registerBtn');
+  const t0 = Date.now();
+  await page.waitForFunction(() => document.querySelectorAll('#feed .feedCard[data-post]').length > 0 || !document.getElementById('rssError').classList.contains('hidden'), { timeout: 90000 });
+  const nCards = await page.$$eval('#feed .feedCard[data-post]', e => e.length);
+  const sources = await page.evaluate(() => { const s = {}; App.state.rssPosts.forEach(p => s[p.sourceName] = (s[p.sourceName]||0)+1); return s; });
+  console.log('loginForm display after tab click:', loginVisible);
+  console.log('feed cards:', nCards, 'load ms', Date.now() - t0, JSON.stringify(sources));
+  await new Promise(r => setTimeout(r, 2500));
+  await shot('02-feed');
+  // category
+  await page.click('.catTab[data-cat="tech"]');
+  console.log('tech cards:', await page.$$eval('#feed .feedCard[data-post]', e => e.length));
+  await page.click('.catTab[data-cat="all"]');
+  // open first post, like, comment
+  await page.click('#feed .feedCard[data-post]');
+  await new Promise(r => setTimeout(r, 500));
+  await page.click('[data-action="like"]');
+  await page.type('#commentInput', 'Тестовый комментарий <img src=x onerror=alert(1)>');
+  await page.click('#commentSendBtn');
+  await new Promise(r => setTimeout(r, 500));
+  await shot('03-post');
+  const cm = await page.$$eval('.commentCard', e => e.length);
+  console.log('comments in RSS post:', cm, 'liked:', await page.$eval('[data-action="like"]', e => e.className));
+  await page.click('[data-back="post"]');
+  await new Promise(r => setTimeout(r, 500));
+  console.log('after back view:', await page.evaluate(() => App.state.view + '|' + document.getElementById('postView').className));
+  // create
+  await page.click('.navBtn[data-nav="create"]');
+  await new Promise(r => setTimeout(r, 800));
+  console.log('after create click view:', await page.evaluate(() => App.state.view));
+  await page.click('[data-pickcat="auto"]');
+  await page.type('#createTitle', 'Какой электромобиль купить в Сибири?');
+  await page.type('#createBodyText', 'Морозы -40, зарядок мало. Что посоветуете?');
+  await page.click('[data-cover="4"]');
+  await shot('04-create');
+  await page.click('#createSubmit');
+  await new Promise(r => setTimeout(r, 500));
+  console.log('user posts:', await page.evaluate(() => JSON.parse(localStorage.forum_app_v1).posts.length));
+  // search
+  await page.click('.navBtn[data-nav="search"]');
+  await new Promise(r => setTimeout(r, 800));
+  await shot('05-search');
+  await page.type('#searchInput', 'электромобиль');
+  console.log('search results:', await page.$$eval('.searchResultItem', e => e.length));
+  await page.click('.searchResultItem');
+  await new Promise(r => setTimeout(r, 800));
+  await page.click('[data-back="post"]');
+  await new Promise(r => setTimeout(r, 800));
+  await page.click('[data-back="search"]');
+  await new Promise(r => setTimeout(r, 800));
+  // profile
+  await page.click('.navBtn[data-nav="profile"]');
+  await new Promise(r => setTimeout(r, 800));
+  await shot('06-profile');
+  await page.click('.profilePostItem');
+  await new Promise(r => setTimeout(r, 800));
+  const postOnTop = await page.evaluate(() => { const r = document.getElementById('postBody').getBoundingClientRect(); const el = document.elementFromPoint(r.left+50, r.top+100); return !!el.closest('#postView'); });
+  console.log('post opened from profile visible on top:', postOnTop);
+  await page.evaluate(() => App.handleBack());
+  // reload persistence + logout/login
+  await page.reload();
+  await new Promise(r => setTimeout(r, 1500));
+  const stillIn = await page.$eval('#app', e => !e.classList.contains('hidden'));
+  console.log('session persisted after reload:', stillIn);
+  await page.click('.navBtn[data-nav="profile"]'); await new Promise(r => setTimeout(r, 800));
+  await page.click('[data-action="logout"]'); await new Promise(r => setTimeout(r, 800));
+  await page.type('#loginUsername', 'ivan72'); await page.type('#loginPassword', 'test1234'); await page.click('#loginBtn');
+  await new Promise(r => setTimeout(r, 500));
+  console.log('re-login ok:', await page.$eval('#app', e => !e.classList.contains('hidden')));
+  console.log('plain password stored?', await page.evaluate(() => localStorage.forum_app_v1.includes('test1234')));
+  // offline: emulate
+  await page.setOfflineMode(true);
+  await page.evaluate(() => App.reloadRSS());
+  await new Promise(r => setTimeout(r, 8000));
+  await shot('07-offline');
+  console.log('offline cards:', await page.$$eval('#feed .feedCard[data-post]', e => e.length), 'banner:', await page.$eval('#offlineBanner', e => e.className + ' ' + e.textContent));
+  console.log('ERRORS:', JSON.stringify(errors.filter(e => !/Failed to load resource|ERR_|net::/.test(e)).slice(0, 20)));
+  await browser.close();
+})().catch(e => { console.error('TEST FAIL', e); process.exit(1); });
